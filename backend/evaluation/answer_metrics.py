@@ -42,3 +42,34 @@ def evaluate_citations(
             if citations else 0.0
         ),
     }
+
+
+def evaluate_citation_relevance(
+    answer: str,
+    source_keys: list[str],
+    relevant_sources: set[str],
+) -> dict:
+    """Compare cited pages against annotated relevant pages."""
+
+    citations = set(extract_citations(answer))
+
+    cited_sources = {
+        source_keys[citation - 1]
+        for citation in citations
+        if 1 <= citation <= len(source_keys)
+    }
+
+    relevant_cited = cited_sources & relevant_sources
+
+    return {
+        "cited_sources": sorted(cited_sources),
+        "relevant_cited_sources": sorted(relevant_cited),
+        "citation_precision": (
+            len(relevant_cited) / len(cited_sources)
+            if cited_sources else 0.0
+        ),
+        "citation_recall": (
+            len(relevant_cited) / len(relevant_sources)
+            if relevant_sources else 0.0
+        ),
+    }
