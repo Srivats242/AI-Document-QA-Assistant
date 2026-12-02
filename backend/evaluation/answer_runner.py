@@ -72,3 +72,109 @@ def evaluate_answer(
         "citation_metrics": citation_metrics,
         "citation_relevance": relevance_metrics,
     }
+
+
+def summarize_answer_results(results):
+    """Summarize answer evaluation metrics across questions."""
+
+    total = len(results)
+
+    if total == 0:
+        return {
+            "total_questions": 0,
+            "generated_answers": 0,
+            "skipped_answers": 0,
+            "citation_coverage": 0.0,
+            "citation_validity_rate": 0.0,
+            "average_citation_precision": 0.0,
+            "average_citation_recall": 0.0,
+            "average_retrieval_latency_ms": 0.0,
+            "average_generation_latency_ms": 0.0,
+            "average_total_latency_ms": 0.0,
+        }
+
+    generated = [
+        result for result in results
+        if not result["generation_skipped"]
+    ]
+
+    total_citations = sum(
+        result["citation_metrics"]["total_citations"]
+        for result in results
+    )
+
+    valid_citations = sum(
+        result["citation_metrics"]["valid_citations"]
+        for result in results
+    )
+
+    return {
+        "total_questions": total,
+        "generated_answers": len(generated),
+        "skipped_answers": total - len(generated),
+        "citation_coverage": sum(
+            result["citation_metrics"]["has_citations"]
+            for result in results
+        ) / total,
+        "citation_validity_rate": (
+            valid_citations / total_citations
+            if total_citations else 0.0
+        ),
+        "average_citation_precision": sum(
+            result["citation_relevance"]["citation_precision"]
+            for result in results
+        ) / total,
+        "average_citation_recall": sum(
+            result["citation_relevance"]["citation_recall"]
+            for result in results
+        ) / total,
+        "average_retrieval_latency_ms": sum(
+            result["retrieval_latency_ms"]
+            for result in results
+        ) / total,
+        "average_generation_latency_ms": (
+            sum(
+                result["generation_latency_ms"]
+                for result in generated
+            ) / len(generated)
+            if generated else 0.0
+        ),
+        "average_total_latency_ms": sum(
+            result["total_latency_ms"]
+            for result in results
+        ) / total,
+    }
+
+
+def run_answer_evaluation(
+    questions,
+    retrieve_fn,
+    generate_fn,
+    document_id_map,
+    k=5,
+):
+    """Run answer evaluation across benchmark questions."""
+
+    from evaluation.dataset import validate_dataset
+
+    if k <= 0:
+        raise ValueError("k must be greater than zero")
+
+    validate_dataset(questions)
+
+    results = [
+        evaluate_answer(
+            question,
+            retrieve_fn,
+            generate_fn,
+            document_id_map,
+            k,
+        )
+        for question in questions
+    ]
+
+    return {
+        "k": k,
+        "summary": summarize_answer_results(results),
+        "results": results,
+    }
