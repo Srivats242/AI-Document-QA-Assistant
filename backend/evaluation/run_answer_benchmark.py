@@ -1,4 +1,4 @@
-﻿import argparse
+import argparse
 import json
 
 from datetime import datetime, timezone
@@ -41,6 +41,12 @@ def parse_args(args=None):
         default=5,
     )
 
+    parser.add_argument(
+        "--balanced",
+        action="store_true",
+        help="Sample questions across document categories",
+    )
+
     parsed = parser.parse_args(args)
 
     if not 1 <= parsed.k <= 20:
@@ -52,8 +58,31 @@ def parse_args(args=None):
     return parsed
 
 
-def select_questions(questions, split, limit):
-    return filter_by_split(questions, split)[:limit]
+def select_questions(questions, split, limit, balanced=False):
+    selected = filter_by_split(questions, split)
+
+    if not balanced:
+        return selected[:limit]
+
+    groups = {}
+
+    for question in selected:
+        category = question["category"]
+        groups.setdefault(category, []).append(question)
+
+    sampled = []
+
+    while len(sampled) < limit and groups:
+        for category in list(groups):
+            sampled.append(groups[category].pop(0))
+
+            if not groups[category]:
+                del groups[category]
+
+            if len(sampled) >= limit:
+                break
+
+    return sampled
 
 
 def save_answer_report(report, output_dir):
@@ -87,6 +116,7 @@ def main():
         load_dataset(BENCHMARK_PATH),
         args.split,
         args.limit,
+        balanced=args.balanced,
     )
 
     if not questions:
@@ -129,6 +159,7 @@ def main():
         "split": args.split,
         "k": args.k,
         "strategy": "full",
+        "sampling": "balanced" if args.balanced else "sequential",
         "embedding_model": MODEL_NAME,
         "generation_model": os.getenv(
             "GROQ_MODEL", "openai/gpt-oss-20b"
