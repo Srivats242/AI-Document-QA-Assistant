@@ -1,4 +1,5 @@
 import argparse
+import csv
 import json
 
 from datetime import datetime, timezone
@@ -95,6 +96,49 @@ def save_answer_report(report, output_dir):
         json.dumps(report, indent=4, ensure_ascii=False),
         encoding="utf-8",
     )
+
+    csv_path = output_dir / "answer_evaluation.csv"
+
+    fieldnames = [
+        "question_id",
+        "category",
+        "question",
+        "expected_answer",
+        "generated_answer",
+        "citation_precision",
+        "citation_recall",
+        "citation_validity_rate",
+        "correctness",
+        "grounding",
+        "review_notes",
+    ]
+
+    with csv_path.open(
+        "w", newline="", encoding="utf-8-sig"
+    ) as file:
+        writer = csv.DictWriter(file, fieldnames=fieldnames)
+        writer.writeheader()
+
+        for result in report["results"]:
+            writer.writerow({
+                "question_id": result["question_id"],
+                "category": result["category"],
+                "question": result["question"],
+                "expected_answer": result["expected_answer"],
+                "generated_answer": result["generated_answer"],
+                "citation_precision": result[
+                    "citation_relevance"
+                ]["citation_precision"],
+                "citation_recall": result[
+                    "citation_relevance"
+                ]["citation_recall"],
+                "citation_validity_rate": result[
+                    "citation_metrics"
+                ]["citation_validity_rate"],
+                "correctness": "",
+                "grounding": "",
+                "review_notes": "",
+            })
 
     return path
 
