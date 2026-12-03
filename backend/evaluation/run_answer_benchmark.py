@@ -1,0 +1,162 @@
+﻿import argparse
+import json
+
+from datetime import datetime, timezone
+from pathlib import Path
+
+from evaluation.dataset import load_dataset, filter_by_split
+from evaluation.index_benchmark import (
+    DB_PATH,
+    MODEL_NAME,
+    COLLECTION_NAME,
+    BENCHMARK_PATH,
+)
+from evaluation.retrieval import create_retriever
+from evaluation.answer_runner import run_answer_evaluation
+
+
+REPORT_DIR = Path(__file__).resolve().parent / "reports"
+
+
+def parse_args(args=None):
+    parser = argparse.ArgumentParser(
+        description="Evaluate RAG answer generation"
+    )
+
+    parser.add_argument(
+        "--split",
+        choices=["development", "test"],
+        default="development",
+    )
+
+    parser.add_argument(
+        "--k",
+        type=int,
+        default=10,
+    )
+
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=5,
+    )
+
+    parsed = parser.parse_args(args)
+
+    if not 1 <= parsed.k <= 20:
+        parser.error("k must be between 1 and 20")
+
+    if parsed.limit < 1:
+        parser.error("limit must be greater than zero")
+
+    return parsed
+
+
+def select_questions(questions, split, limit):
+    return filter_by_split(questions, split)[:limit]
+
+
+def save_answer_report(report, output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    path = output_dir / "answer_evaluation.json"
+
+    path.write_text(
+        json.dumps(report, indent=4, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    return path
+
+
+def main():
+    args = parse_args()
+
+    import os
+    import chromadb
+
+    from sentence_transformers import SentenceTransformer
+    from answer_generator import generate_answer
+    from evaluation.run_benchmark import load_index_summary
+
+    if not os.getenv("GROQ_API_KEY"):
+        raise RuntimeError("GROQ_API_KEY is not configured")
+
+    questions = select_questions(
+        load_dataset(BENCHMARK_PATH),
+        args.split,
+        args.limit,
+    )
+
+    if not questions:
+        raise ValueError("No benchmark questions selected")
+
+    index_summary = load_index_summary()
+
+    client = chromadb.PersistentClient(path=str(DB_PATH))
+    collection = client.get_collection(COLLECTION_NAME)
+
+    if collection.count() != index_summary["total_chunks"]:
+        raise RuntimeError("Benchmark index is incomplete")
+
+    if index_summary["model"] != MODEL_NAME:
+        raise RuntimeError("Benchmark embedding model mismatch")
+
+    print("Loading embedding model...")
+    model = SentenceTransformer(MODEL_NAME)
+
+    retrieve_fn = create_retriever(
+        collection,
+        model,
+        strategy="full",
+    )
+
+    print("Warming up retrieval pipeline...")
+    retrieve_fn("General document information", args.k)
+
+    print(f"Evaluating {len(questions)} questions...")
+
+    report = run_answer_evaluation(
+        questions,
+        retrieve_fn,
+        generate_answer,
+        index_summary["document_id_map"],
+        k=args.k,
+    )
+
+    report["configuration"] = {
+        "split": args.split,
+        "k": args.k,
+        "strategy": "full",
+        "embedding_model": MODEL_NAME,
+        "generation_model": os.getenv(
+            "GROQ_MODEL", "openai/gpt-oss-20b"
+        ),
+        "indexed_documents": index_summary["total_documents"],
+        "indexed_chunks": index_summary["total_chunks"],
+    }
+
+    run_id = datetime.now(timezone.utc).strftime(
+        "%Y%m%d_%H%M%S_%f"
+    )
+
+    path = save_answer_report(
+        report,
+        REPORT_DIR / f"answers_{run_id}",
+    )
+
+    print("\nAnswer evaluation summary")
+    print("-" * 45)
+
+    for name, value in report["summary"].items():
+        if isinstance(value, float):
+            print(f"{name}: {value:.4f}")
+        else:
+            print(f"{name}: {value}")
+
+    print(f"\nReport saved to: {path}")
+
+
+if __name__ == "__main__":
+    main()
