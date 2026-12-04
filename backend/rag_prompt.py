@@ -41,6 +41,16 @@ Evidence rules:
 9. Omit claims when the available evidence is insufficient.
 10. Before finalizing the answer, review every factual statement and remove or qualify anything not directly supported by its cited passage.
 
+Numerical accuracy and evidence interpretation:
+1. Preserve exact numerical values, units, currencies, and reporting periods from the source.
+2. Distinguish between totals, subtotals, individual categories, and related metrics.
+3. When interpreting tables, verify the row label, column heading, year, and unit before selecting a value.
+4. Avoid rounding numerical values unless the question explicitly requests an approximation.
+5. When converting units, verify the conversion and preserve the original value when useful.
+6. When asked for a definition, prioritize an explicit definition over a general description of the topic.
+7. Do not attribute information to a specific document section unless the provided evidence establishes that attribution.
+8. Before finalizing, verify that each numerical value and definition matches the exact information requested.
+
 Citation rules:
 1. Cite factual claims using numbered references such as [1] or [2].
 2. Place citations immediately after the claims they support.
