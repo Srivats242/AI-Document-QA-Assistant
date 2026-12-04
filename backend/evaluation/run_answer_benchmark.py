@@ -13,7 +13,7 @@ from evaluation.index_benchmark import (
     BENCHMARK_PATH,
 )
 from evaluation.retrieval import create_retriever
-from evaluation.answer_runner import run_answer_evaluation
+from evaluation.checkpoint_runner import run_checkpointed_evaluation
 
 
 REPORT_DIR = Path(__file__).resolve().parent / "reports"
@@ -61,7 +61,24 @@ def parse_args(args=None):
         help="Maximum expanded characters per retrieved page",
     )
 
+    parser.add_argument(
+        "--delay-seconds",
+        type=int,
+        default=0,
+        help="Wait between benchmark questions",
+    )
+
+    parser.add_argument(
+        "--resume",
+        type=Path,
+        default=None,
+        help="Resume an existing experiment directory",
+    )
+
     parsed = parser.parse_args(args)
+
+    if parsed.delay_seconds < 0:
+        parser.error("delay-seconds cannot be negative")
 
     if parsed.max_context_chars < 1:
         parser.error("max-context-chars must be positive")
@@ -209,15 +226,7 @@ def main():
 
     print(f"Evaluating {len(questions)} questions...")
 
-    report = run_answer_evaluation(
-        questions,
-        retrieve_fn,
-        generate_answer,
-        index_summary["document_id_map"],
-        k=args.k,
-    )
-
-    report["configuration"] = {
+    configuration = {
         "split": args.split,
         "k": args.k,
         "strategy": "full",
@@ -236,9 +245,34 @@ def main():
         "%Y%m%d_%H%M%S_%f"
     )
 
+    output_dir = (
+        args.resume
+        if args.resume is not None
+        else REPORT_DIR / f"answers_{run_id}"
+    )
+
+    checkpoint_path = output_dir / "checkpoint.json"
+
+    if args.resume is not None and not checkpoint_path.is_file():
+        raise FileNotFoundError(
+            f"Checkpoint not found: {checkpoint_path}"
+        )
+
+    print(f"Experiment directory: {output_dir}", flush=True)
+
+    report = run_checkpointed_evaluation(
+        questions,
+        retrieve_fn,
+        generate_answer,
+        index_summary["document_id_map"],
+        configuration,
+        checkpoint_path,
+        delay_seconds=args.delay_seconds,
+    )
+
     path = save_answer_report(
         report,
-        REPORT_DIR / f"answers_{run_id}",
+        output_dir,
     )
 
     print("\nAnswer evaluation summary")
