@@ -1,4 +1,5 @@
-import os
+﻿import os
+import logging
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -6,8 +7,13 @@ from groq import Groq
 from rag_prompt import build_rag_prompt
 from citation_utils import normalize_citations
 
-# Automatically load GroqCloud credentials from backend/.env
 load_dotenv(Path(__file__).resolve().parent / ".env")
+
+logger = logging.getLogger(__name__)
+
+
+class EmptyAnswerError(ValueError):
+    """Raised when the model repeatedly returns an empty answer."""
 
 
 def generate_answer(
@@ -26,24 +32,45 @@ def generate_answer(
         "openai/gpt-oss-20b",
     )
 
-    response = client.chat.completions.create(
-        model=selected_model,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt,
-            }
-        ],
-        temperature=0,
-    )
+    max_attempts = 2
 
-    answer = (
-        response.choices[0].message.content or ""
-    ).strip()
-
-    if not answer:
-        raise ValueError(
-            "The AI model returned an empty answer."
+    for attempt in range(1, max_attempts + 1):
+        response = client.chat.completions.create(
+            model=selected_model,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
+            temperature=0,
         )
 
-    return normalize_citations(answer)
+        choice = response.choices[0] if response.choices else None
+
+        answer = (
+            (choice.message.content or "").strip()
+            if choice else ""
+        )
+
+        if answer:
+            return normalize_citations(answer)
+
+        finish_reason = getattr(choice, "finish_reason", None)
+        usage = getattr(response, "usage", None)
+
+        logger.warning(
+            "Empty AI response: attempt=%s/%s, model=%s, "
+            "finish_reason=%s, prompt_tokens=%s, "
+            "completion_tokens=%s",
+            attempt,
+            max_attempts,
+            selected_model,
+            finish_reason,
+            getattr(usage, "prompt_tokens", None),
+            getattr(usage, "completion_tokens", None),
+        )
+
+    raise EmptyAnswerError(
+        "The AI model returned an empty answer."
+    )

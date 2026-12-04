@@ -1,4 +1,10 @@
-﻿from time import perf_counter
+from time import perf_counter
+import logging
+
+from groq import APIError
+from answer_generator import EmptyAnswerError
+
+logger = logging.getLogger(__name__)
 
 from evaluation.dataset import (
     get_relevant_source_keys,
@@ -36,11 +42,29 @@ def evaluate_answer(
     ]
 
     generation_latency = 0.0
+    generation_failed = False
+    generation_error = None
 
     if matches:
         start = perf_counter()
-        answer = generate_fn(question["question"], matches)
-        generation_latency = (perf_counter() - start) * 1000
+
+        try:
+            answer = generate_fn(question["question"], matches)
+
+        except (APIError, EmptyAnswerError) as exc:
+            generation_failed = True
+            generation_error = type(exc).__name__
+            answer = ""
+
+            logger.warning(
+                "Generation failed for %s: %s",
+                question["question_id"],
+                generation_error,
+            )
+
+        finally:
+            generation_latency = (perf_counter() - start) * 1000
+
     else:
         answer = "Insufficient document evidence."
 
@@ -64,6 +88,8 @@ def evaluate_answer(
         "relevant_sources": sorted(relevant_sources),
         "total_sources": len(matches),
         "generation_skipped": not bool(matches),
+        "generation_failed": generation_failed,
+        "generation_error": generation_error,
         "retrieval_latency_ms": retrieval_latency,
         "generation_latency_ms": generation_latency,
         "total_latency_ms": (
@@ -84,6 +110,8 @@ def summarize_answer_results(results):
             "total_questions": 0,
             "generated_answers": 0,
             "skipped_answers": 0,
+            "failed_answers": 0,
+            "generation_failure_rate": 0.0,
             "citation_coverage": 0.0,
             "citation_validity_rate": 0.0,
             "average_citation_precision": 0.0,
@@ -96,6 +124,7 @@ def summarize_answer_results(results):
     generated = [
         result for result in results
         if not result["generation_skipped"]
+        and not result.get("generation_failed", False)
     ]
 
     total_citations = sum(
@@ -111,7 +140,18 @@ def summarize_answer_results(results):
     return {
         "total_questions": total,
         "generated_answers": len(generated),
-        "skipped_answers": total - len(generated),
+        "skipped_answers": sum(
+            result["generation_skipped"]
+            for result in results
+        ),
+        "failed_answers": sum(
+            result.get("generation_failed", False)
+            for result in results
+        ),
+        "generation_failure_rate": sum(
+            result.get("generation_failed", False)
+            for result in results
+        ) / total,
         "citation_coverage": sum(
             result["citation_metrics"]["has_citations"]
             for result in results
