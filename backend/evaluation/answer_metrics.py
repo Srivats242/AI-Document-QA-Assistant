@@ -1,11 +1,12 @@
-﻿import re
+import re
+from citation_utils import normalize_citations
 
 
 def extract_citations(answer: str) -> list[int]:
     """Extract numbered citations in their original order."""
     return [
         int(value)
-        for value in re.findall(r"\[([0-9]+)\]", answer)
+        for value in re.findall(r"\[([0-9]+)\]", normalize_citations(answer))
     ]
 
 

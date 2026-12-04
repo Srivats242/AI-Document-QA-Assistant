@@ -4,6 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from groq import Groq
 from rag_prompt import build_rag_prompt
+from citation_utils import normalize_citations
 
 # Automatically load GroqCloud credentials from backend/.env
 load_dotenv(Path(__file__).resolve().parent / ".env")
@@ -45,4 +46,4 @@ def generate_answer(
             "The AI model returned an empty answer."
         )
 
-    return answer
+    return normalize_citations(answer)
