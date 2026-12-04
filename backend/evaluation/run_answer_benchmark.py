@@ -54,7 +54,17 @@ def parse_args(args=None):
         help="Expand retrieved passages using page-level context",
     )
 
+    parser.add_argument(
+        "--max-context-chars",
+        type=int,
+        default=3000,
+        help="Maximum expanded characters per retrieved page",
+    )
+
     parsed = parser.parse_args(args)
+
+    if parsed.max_context_chars < 1:
+        parser.error("max-context-chars must be positive")
 
     if not 1 <= parsed.k <= 20:
         parser.error("k must be between 1 and 20")
@@ -191,7 +201,7 @@ def main():
         model,
         strategy="full",
         expand_context=args.expand_context,
-        max_chars_per_page=6000,
+        max_chars_per_page=args.max_context_chars,
     )
 
     print("Warming up retrieval pipeline...")
@@ -212,7 +222,7 @@ def main():
         "k": args.k,
         "strategy": "full",
         "context_expansion": args.expand_context,
-        "max_chars_per_page": 6000 if args.expand_context else None,
+        "max_chars_per_page": args.max_context_chars if args.expand_context else None,
         "sampling": "balanced" if args.balanced else "sequential",
         "embedding_model": MODEL_NAME,
         "generation_model": os.getenv(
