@@ -1,4 +1,4 @@
-﻿import re
+import re
 
 
 def chunk_sort_key(chunk_id):
@@ -46,7 +46,8 @@ def merge_chunks(chunks):
 def expand_page_context(
     matches,
     collection,
-    max_chars_per_page=6000
+    max_chars_per_page=6000,
+    question=None
 ):
     """Expand retrieved matches using indexed text from their pages."""
 
@@ -55,6 +56,7 @@ def expand_page_context(
 
     expanded_matches = []
     page_cache = {}
+    chunk_cache = {}
 
     for match in matches:
         document_id = match["document_id"]
@@ -83,8 +85,12 @@ def expand_page_context(
                 key=lambda item: chunk_sort_key(item[0])
             )
 
+            chunk_cache[page_key] = [
+                text for _, text in ordered_chunks
+            ]
+
             page_cache[page_key] = merge_chunks(
-                [text for _, text in ordered_chunks]
+                chunk_cache[page_key]
             )
 
         original_text = match["text"]
@@ -92,6 +98,17 @@ def expand_page_context(
 
         if original_text not in expanded_text:
             expanded_text = original_text
+
+        if (
+            question
+            and len(expanded_text) > max_chars_per_page
+        ):
+            expanded_text = select_relevant_context(
+                question,
+                chunk_cache[page_key],
+                original_text,
+                max_chars_per_page
+            )
 
         if len(expanded_text) > max_chars_per_page:
             position = expanded_text.find(original_text)
@@ -119,3 +136,82 @@ def expand_page_context(
         })
 
     return expanded_matches
+
+
+def select_relevant_context(
+    question,
+    chunks,
+    original_text,
+    max_chars
+):
+    """Select relevant page chunks within a character budget."""
+
+    if max_chars < 1:
+        raise ValueError("Context limit must be positive")
+
+    stop_words = {
+        "a", "an", "the", "is", "are", "was", "were",
+        "what", "which", "who", "how", "does", "did",
+        "do", "of", "in", "to", "for", "and", "or",
+        "by", "with", "its", "it", "on", "from"
+    }
+
+    question_terms = set(
+        re.findall(r"\b\w+\b", question.lower())
+    ) - stop_words
+
+    if len(original_text) >= max_chars:
+        return original_text[:max_chars]
+
+    try:
+        original_index = chunks.index(original_text)
+    except ValueError:
+        return original_text
+
+    def relevance_score(index):
+        chunk_terms = set(
+            re.findall(r"\b\w+\b", chunks[index].lower())
+        )
+
+        return len(question_terms & chunk_terms)
+
+    candidates = sorted(
+        (
+            index for index in range(len(chunks))
+            if index != original_index
+        ),
+        key=lambda index: (
+            -relevance_score(index),
+            abs(index - original_index),
+            index
+        )
+    )
+
+    selected = {original_index}
+
+    def build_context(indices):
+        groups = []
+        previous_index = None
+
+        for index in sorted(indices):
+            if (
+                previous_index is None
+                or index != previous_index + 1
+            ):
+                groups.append([])
+
+            groups[-1].append(chunks[index])
+            previous_index = index
+
+        return "\n...\n".join(
+            merge_chunks(group) for group in groups
+        )
+
+    for index in candidates:
+        proposed = selected | {index}
+        context = build_context(proposed)
+
+        if len(context) <= max_chars:
+            selected = proposed
+
+    return build_context(selected)

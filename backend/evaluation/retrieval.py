@@ -1,4 +1,4 @@
-﻿from search_pipeline import run_search_pipeline
+from search_pipeline import run_search_pipeline
 from context_expander import expand_page_context
 
 
@@ -54,7 +54,8 @@ def create_retriever(
             matches = expand_page_context(
                 matches,
                 collection,
-                max_chars_per_page=max_chars_per_page
+                max_chars_per_page=max_chars_per_page,
+                question=question
             )
 
         return matches
