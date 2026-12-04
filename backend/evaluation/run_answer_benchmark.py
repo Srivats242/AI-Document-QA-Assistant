@@ -48,6 +48,12 @@ def parse_args(args=None):
         help="Sample questions across document categories",
     )
 
+    parser.add_argument(
+        "--expand-context",
+        action="store_true",
+        help="Expand retrieved passages using page-level context",
+    )
+
     parsed = parser.parse_args(args)
 
     if not 1 <= parsed.k <= 20:
@@ -184,6 +190,8 @@ def main():
         collection,
         model,
         strategy="full",
+        expand_context=args.expand_context,
+        max_chars_per_page=6000,
     )
 
     print("Warming up retrieval pipeline...")
@@ -203,6 +211,8 @@ def main():
         "split": args.split,
         "k": args.k,
         "strategy": "full",
+        "context_expansion": args.expand_context,
+        "max_chars_per_page": 6000 if args.expand_context else None,
         "sampling": "balanced" if args.balanced else "sequential",
         "embedding_model": MODEL_NAME,
         "generation_model": os.getenv(

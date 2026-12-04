@@ -1,4 +1,5 @@
 ﻿from search_pipeline import run_search_pipeline
+from context_expander import expand_page_context
 
 
 VALID_STRATEGIES = {
@@ -16,12 +17,18 @@ def create_retriever(
     collection,
     model,
     strategy="full",
-    rerank_fn=None
+    rerank_fn=None,
+    *,
+    expand_context=False,
+    max_chars_per_page=6000
 ):
     if strategy not in VALID_STRATEGIES:
         raise ValueError(
             f"Unknown retrieval strategy: {strategy}"
         )
+
+    if max_chars_per_page < 1:
+        raise ValueError("Context limit must be positive")
 
     if strategy == "vector":
         ranking_function = preserve_vector_order
@@ -33,7 +40,7 @@ def create_retriever(
         ranking_function = rerank_fn
 
     def retrieve(question, k=5):
-        return run_search_pipeline(
+        matches = run_search_pipeline(
             question=question,
             limit=k,
             collection=collection,
@@ -42,5 +49,14 @@ def create_retriever(
             apply_source_quality=(strategy == "full"),
             unique_pages=True
         )
+
+        if expand_context:
+            matches = expand_page_context(
+                matches,
+                collection,
+                max_chars_per_page=max_chars_per_page
+            )
+
+        return matches
 
     return retrieve
