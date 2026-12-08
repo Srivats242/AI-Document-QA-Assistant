@@ -84,3 +84,46 @@ numbers do not necessarily indicate factual accuracy.
 
 API failures should be recorded separately from incorrect
 answers or model abstentions.
+
+## Running Full Answer Evaluations
+
+Run the development evaluation:
+
+```bash
+python -m evaluation.run_answer_benchmark --split development --k 10 --limit 30 --expand-context --max-context-chars 2000 --delay-seconds 60
+```
+
+Run the held-out evaluation:
+
+```bash
+python -m evaluation.run_answer_benchmark --split test --k 10 --limit 50 --expand-context --max-context-chars 2000 --delay-seconds 60
+```
+
+### Checkpointing and Recovery
+
+Evaluation progress is saved after each completed question
+in a checkpoint.json file.
+
+To resume an interrupted experiment, rerun the original
+command with --resume followed by the experiment directory.
+
+Previously completed questions are not repeated.
+
+The checkpoint validates the experiment configuration
+and selected dataset before resuming.
+
+### Rate-Limit Management
+
+The --delay-seconds argument controls the waiting period
+between benchmark questions.
+
+A 60-second delay is recommended to reduce cumulative
+GroqCloud rate-limit errors.
+
+Generation failures are recorded separately from incorrect
+answers and intentional abstentions.
+
+Request pacing does not guarantee compliance with API limits.
+Previously recorded generation failures are not automatically
+retried when resuming an experiment.
+
