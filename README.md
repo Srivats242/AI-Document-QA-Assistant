@@ -1,122 +1,187 @@
 # AI Document Q&A Assistant
 
-A document question-answering project built with Python and FastAPI. The application allows users to upload PDF documents, extract and process their text, and perform semantic searches to retrieve passages relevant to their questions.
+A full-stack **retrieval-augmented generation (RAG)** application that turns PDF documents into a searchable knowledge base and produces natural-language answers with clickable, page-level citations.
 
-## Features
+[![Backend Unit Tests](https://github.com/Srivats242/AI-Document-QA-Assistant/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/Srivats242/AI-Document-QA-Assistant/actions/workflows/backend-tests.yml)
 
-- **PDF Upload:** Upload PDF documents through a FastAPI endpoint.
-- **Text Extraction:** Extract text from PDFs using PyMuPDF.
-- **Document Chunking:** Split extracted text into smaller, overlapping chunks.
-- **Text Embeddings:** Generate vector embeddings using Sentence Transformers.
-- **Semantic Search:** Retrieve relevant document passages using ChromaDB.
-- **Source References:** Return page numbers alongside retrieved passages.
-- **Input Validation:** Validate PDF file types, file sizes, and document contents.
+**Python · FastAPI · Next.js · TypeScript · ChromaDB · Sentence Transformers · GroqCloud · PyMuPDF · Tesseract**
 
-## Tech Stack
+## Highlights
 
-- **Python** — Backend programming language
-- **FastAPI** — REST API framework
-- **PyMuPDF** — PDF text extraction
-- **Sentence Transformers** — Text embedding generation
-- **ChromaDB** — Persistent vector database
-- **Pydantic** — API request validation
-- **Uvicorn** — ASGI web server
-- **unittest** — Automated unit testing
+- Upload, index, search and delete PDFs from an interactive dashboard.
+- Extract text from PDFs, with OCR fallback for empty or detected corrupted text.
+- Use SHA-256 fingerprints to skip duplicate uploads before expensive text extraction.
+- Retrieve passages with dense vector similarity, cross-encoder reranking and source-quality adjustment.
+- Generate document-grounded answers with GroqCloud and clickable numbered citations.
+- Evaluate retrieval and generation separately with reproducible benchmarks and checkpointed answer runs.
 
-## Project Structure
+## Architecture
 
-```text
-ai-document-assistant/
-├── .gitignore
-├── README.md
-└── backend/
-    ├── main.py
-    ├── document_processor.py
-    ├── vector_store.py
-    ├── test_document_processor.py
-    └── requirements.txt
+```mermaid
+flowchart TD
+    UI["Next.js dashboard"] -->|"PDF upload"| API["FastAPI"]
+    API --> V["Validate PDF and check SHA-256"]
+    V --> E["PyMuPDF extraction / OCR fallback"]
+    E --> C["Clean and chunk text"]
+    C --> M["MiniLM embeddings"]
+    M --> DB[("ChromaDB: vectors, text and page metadata")]
+    UI -->|"Question"| Q["FastAPI /ask"]
+    Q --> QE["Embed question"]
+    QE --> S["Semantic retrieval"]
+    DB --> S
+    S --> R["Cross-encoder reranking and source-quality adjustment"]
+    R --> P["Grounded prompt with numbered passages"]
+    P --> L["GroqCloud LLM"]
+    L --> N["Normalize citations"]
+    N --> A["Answer and source passages"]
+    R --> A
+    A --> UI
 ```
 
-The application also creates a local `chroma_db` directory for persistent vector storage.
+The production API retrieves ranked chunks. The separate benchmark pipeline additionally supports unique-page ranking and query-aware context expansion; those settings are not automatically enabled in the production API.
 
-## Getting Started
+## Example questions and source citations
 
-### 1. Clone the repository
+These are expected answers adapted from the annotated development dataset, not newly generated live results. Citation numbers depend on retrieval order.
 
-```bash
-git clone https://github.com/Srivats242/AI-Document-QA-Assistant.git
-cd AI-Document-QA-Assistant/backend
-```
+| Question | Expected response | Annotated source |
+| --- | --- | --- |
+| What are the four core functions of the NIST AI Risk Management Framework? | GOVERN, MAP, MEASURE and MANAGE. | NIST AI RMF 1.0, PDF page 8 |
+| What are the two sub-layers in each encoder layer of the original Transformer? | Multi-head self-attention and a position-wise feed-forward network. | Attention Is All You Need, PDF page 3 |
+| Why is scaled dot-product attention divided by the square root of key dimension? | The scaling helps prevent large dot products from pushing softmax into regions with small gradients. | Attention Is All You Need, PDF page 4 |
+| What is the capital of Mars? (unrelated to these PDFs) | The uploaded documents do not provide sufficient evidence to answer. | No supporting source expected |
 
-### 2. Create a virtual environment
+For example, an answer may read: **The four functions are GOVERN, MAP, MEASURE and MANAGE [1].** The source card for `[1]` should identify the NIST PDF, page and supporting passage. Clicking a valid citation scrolls to and highlights its corresponding source card. A citation is a pointer to evidence, not proof that every claim is correct.
 
-```bash
-python -m venv .venv
-```
+See the [annotated dataset](backend/evaluation/datasets/benchmark.json) and [demo walkthrough](docs/DEMO.md).
 
-Activate it on Windows PowerShell:
+## Grounding and failure handling
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
+- The prompt restricts answers to retrieved passages and asks the model to abstain when evidence is insufficient.
+- Instructions distinguish countries, time periods, actors, numerical units and claims from intentions, and require citations immediately after supported claims.
+- Alternative citation formats are normalized; the frontend links only references that match returned source cards.
+- Empty model responses receive one bounded retry. API generation failures return HTTP 502; missing retrieved passages return HTTP 404.
+- Retrieved document content is treated as evidence rather than instructions.
 
-### 3. Install dependencies
+These measures reduce risk but do not guarantee factual accuracy, citation entailment or prompt-injection resistance. Semantic retrieval can produce irrelevant passages, and there is no independent claim-level verifier or calibrated abstention threshold. See [known limitations](backend/evaluation/LIMITATIONS.md).
 
-```bash
-python -m pip install -r requirements.txt
-```
+## Evaluation results
 
-### 4. Start the application
+### Retrieval benchmark
 
-```bash
-python -m uvicorn main:app --reload
-```
+The isolated benchmark contains 25 PDFs, 19,570 indexed chunks and 80 annotated questions across six document categories (30 development and 50 held-out).
 
-Open the interactive API documentation:
+Held-out results at k=10 (50 questions):
 
-http://127.0.0.1:8000/docs
+| Metric | Vector only | Cross-encoder reranking | Full pipeline |
+| --- | ---: | ---: | ---: |
+| Hit rate | 88% | 92% | 92% |
+| Annotated-page recall | 87% | 90% | 90% |
+| MRR | 0.5366 | 0.7210 | 0.7210 |
+| nDCG | 0.6190 | 0.7641 | 0.7641 |
 
-## API Endpoints
+Reranking achieved a **23.45% relative improvement in nDCG** over vector-only retrieval on this split. Retrieval hit rate is not answer accuracy.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/` | Check whether the application is running |
-| GET | `/health` | Return application health status |
-| POST | `/upload` | Upload, process, and index a PDF |
-| POST | `/search` | Search indexed document passages |
+![Held-out retrieval quality comparison](backend/evaluation/results/retrieval_quality.png)
 
-### Upload a PDF
+See the [benchmark methodology and complete results](backend/evaluation/README.md) for latency, split design and limitations.
 
-Use `POST /upload` to upload a PDF document.
+### Answer-generation experiments
 
-The endpoint extracts text, divides it into chunks, generates embeddings, and stores them in ChromaDB.
+The latest six-question balanced development experiment reported:
 
-The response includes a unique document ID, filename, total page count, and total chunk count.
+| Metric | Result |
+| --- | ---: |
+| Generated answers | 6/6 |
+| Citation coverage | 100% |
+| Citation validity | 100% |
+| Mean annotated citation precision | 66.67% |
+| Mean annotated citation recall | 75% |
+| Strict answer correctness | 4/6 (66.67%) |
+| Average total latency | 28.30 seconds |
 
-### Search a document
-
-Use `POST /search` with a JSON request:
-
-```json
-{
-  "document_id": "YOUR_DOCUMENT_ID",
-  "question": "What are the main findings of this document?",
-  "limit": 3
-}
-```
-
-The response returns relevant passages, their source page numbers, and similarity distances.
+These are preliminary development results, not a held-out factual-accuracy or hallucination-rate estimate. The full development and held-out answer evaluations remain to be completed. See [answer experiments](backend/evaluation/ANSWER_EXPERIMENTS.md) and [evaluation methodology](backend/evaluation/ANSWER_EVALUATION.md).
 
 ## Testing
 
-Run the document-processing unit tests from the `backend` directory:
+A selected backend suite executed against commit `1a98a04` produced **309 passing tests** with **76% measured statement coverage** (982/1,291 statements). Vector-store interactions, external LLM requests and similar integration boundaries were mocked where specified by the tests; this is not a live end-to-end coverage claim.
 
-```bash
-python -m unittest -v test_document_processor
+[Execution details and reproducible coverage command](docs/TEST_RESULTS.md) · [GitHub Actions](https://github.com/Srivats242/AI-Document-QA-Assistant/actions)
+
+## Run locally
+
+Prerequisites: Python 3.11, Node.js, npm, a GroqCloud API key and optionally Tesseract with English language data for scanned/corrupted PDFs.
+
+### Backend (Windows PowerShell)
+
+```powershell
+git clone https://github.com/Srivats242/AI-Document-QA-Assistant.git
+cd AI-Document-QA-Assistant/backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-The tests cover text cleaning, empty documents, short and long documents, and invalid chunking parameters.
+Edit `backend/.env` privately to supply your own `GROQ_API_KEY`. Leave the model at `openai/gpt-oss-20b` or choose a compatible model available to your account. Never commit the real key.
 
-## Current Scope
+If OCR is installed, set the tessdata directory if needed:
 
-The application supports PDF processing and semantic retrieval. The search endpoint returns relevant source passages rather than generating natural-language answers.
+```powershell
+$env:TESSDATA_PREFIX = "C:\Program Files\Tesseract-OCR\tessdata"
+python -m uvicorn main:app --reload
+```
+
+API: http://127.0.0.1:8000 · Swagger: http://127.0.0.1:8000/docs
+
+### Frontend (another terminal, from repository root)
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000. The frontend defaults to the local backend at port 8000; override it with `NEXT_PUBLIC_API_URL` if needed.
+
+Upload a PDF (up to 10 MB), ask a question, and select a citation to inspect the supporting passage.
+
+## API endpoints
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Application health |
+| POST | `/upload` | Validate, extract and index a PDF |
+| GET | `/documents` | List indexed documents |
+| GET | `/documents/{document_id}` | Retrieve document metadata |
+| DELETE | `/documents/{document_id}` | Delete indexed document |
+| GET | `/stats` | Library statistics |
+| POST | `/search` | Search one document |
+| POST | `/search/all` | Search across documents |
+| POST | `/ask` | Generate a grounded answer and numbered source passages |
+
+## Project structure
+
+```text
+backend/
+  main.py                 FastAPI endpoints
+  pdf_extractor.py        PDF extraction and OCR fallback
+  document_processor.py   Text chunking
+  vector_store.py         ChromaDB storage and retrieval
+  search_pipeline.py      Candidate retrieval and ranking
+  relevance_evaluator.py  Cross-encoder reranking
+  rag_prompt.py           Grounding instructions
+  answer_generator.py     GroqCloud generation and retries
+  citation_utils.py       Citation normalization
+  evaluation/             Benchmark datasets, runners and results
+  tests/                  Automated tests
+frontend/
+  src/app/                Dashboard
+  src/components/         AI answer and citation UI
+  src/lib/api.ts          API client
+docs/                     Demo and testing documentation
+```
+
+## Demo and deployment
+
+The application runs locally. A public hosted demo has not yet been verified. See the [demo walkthrough and deployment checklist](docs/DEMO.md) for screenshot capture and safe hosting requirements.

@@ -23,3 +23,7 @@ uploads/
 .DS_Store
 # Local backup files
 *.bak
+
+# Local coverage output
+.coverage
+htmlcov/
