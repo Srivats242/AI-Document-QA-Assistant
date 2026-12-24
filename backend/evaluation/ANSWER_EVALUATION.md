@@ -125,5 +125,26 @@ answers and intentional abstentions.
 
 Request pacing does not guarantee compliance with API limits.
 Previously recorded generation failures are not automatically
-retried when resuming an experiment.
+retried when resuming an experiment. To retry them explicitly,
+use the original configuration and add --retry-failed:
+
+```bash
+python -m evaluation.run_answer_benchmark --split test --k 10 --limit 50 --expand-context --max-context-chars 2000 --delay-seconds 60 --resume evaluation/reports/EXPERIMENT_DIRECTORY --retry-failed
+```
+
+Recovery preserves nonfailed rows (including skipped generations),
+replaces failed rows in question order, and appends pending rows.
+The original checkpoint is retained as checkpoint_original.json
+and is not overwritten on subsequent recovery runs.
+
+On an HTTP 429 or RateLimitError, the runner saves the failed
+row and stops immediately (after any retries performed by the
+provider SDK). Confirm remaining provider quota or wait for
+the applicable reset before resuming. A 60-second delay does not
+resolve an exhausted daily quota. New failures record the HTTP
+status code when available; old checkpoints remain compatible.
+
+Final reports reflect the last recorded result for each question,
+not all API attempts. Preserve the original checkpoint and disclose
+recovery and pacing differences when interpreting benchmark results.
 

@@ -44,6 +44,7 @@ def evaluate_answer(
     generation_latency = 0.0
     generation_failed = False
     generation_error = None
+    generation_status_code = None
 
     if matches:
         start = perf_counter()
@@ -54,6 +55,7 @@ def evaluate_answer(
         except (APIError, EmptyAnswerError) as exc:
             generation_failed = True
             generation_error = type(exc).__name__
+            generation_status_code = getattr(exc, "status_code", None)
             answer = ""
 
             logger.warning(
@@ -90,6 +92,7 @@ def evaluate_answer(
         "generation_skipped": not bool(matches),
         "generation_failed": generation_failed,
         "generation_error": generation_error,
+        "generation_status_code": generation_status_code,
         "retrieval_latency_ms": retrieval_latency,
         "generation_latency_ms": generation_latency,
         "total_latency_ms": (

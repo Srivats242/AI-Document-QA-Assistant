@@ -10,6 +10,10 @@ from evaluation.answer_runner import (
 )
 
 
+class BenchmarkRateLimited(RuntimeError):
+    """Raised after saving progress when the provider rejects a request."""
+
+
 def dataset_fingerprint(questions):
     """Identify the exact selected benchmark questions."""
 
@@ -52,6 +56,8 @@ def run_checkpointed_evaluation(
     configuration,
     checkpoint_path,
     delay_seconds=0,
+    *,
+    retry_failed=False,
 ):
     """Evaluate questions with persistent progress tracking."""
 
@@ -66,6 +72,9 @@ def run_checkpointed_evaluation(
         raise ValueError("k must be greater than zero")
 
     checkpoint_path = Path(checkpoint_path)
+
+    if retry_failed and not checkpoint_path.is_file():
+        raise ValueError("Retrying failures requires an existing checkpoint")
 
     question_ids = [
         question["question_id"]
@@ -101,6 +110,12 @@ def run_checkpointed_evaluation(
                 "Checkpoint question order does not match"
             )
 
+        if retry_failed:
+            # Keep the original experiment intact across repeated recovery runs.
+            backup_path = checkpoint_path.with_name("checkpoint_original.json")
+            if not backup_path.exists():
+                save_checkpoint(checkpoint, backup_path)
+
         print(
             f"Resuming from {len(results)}/"
             f"{len(questions)} completed questions."
@@ -117,10 +132,18 @@ def run_checkpointed_evaluation(
 
         save_checkpoint(checkpoint, checkpoint_path)
 
-    for index in range(len(results), len(questions)):
+    pending_indices = [
+        index
+        for index in range(len(questions))
+        if index >= len(results)
+        or (retry_failed and results[index].get("generation_failed", False))
+    ]
+    print(f"Questions remaining this run: {len(pending_indices)}", flush=True)
+
+    for index in pending_indices:
         question = questions[index]
 
-        if index > 0 and delay_seconds > 0:
+        if (index > 0 or results) and delay_seconds > 0:
             print(
                 f"Waiting {delay_seconds} seconds "
                 "before the next question...",
@@ -143,7 +166,11 @@ def run_checkpointed_evaluation(
             k,
         )
 
-        results.append(result)
+        if index < len(results):
+            # Replace only the failed row, keeping canonical question order.
+            results[index] = result
+        else:
+            results.append(result)
 
         save_checkpoint(
             checkpoint,
@@ -155,6 +182,19 @@ def run_checkpointed_evaluation(
             f"{len(results)}/{len(questions)}",
             flush=True,
         )
+
+        if (
+            result.get("generation_failed", False)
+            and (
+                result.get("generation_error") == "RateLimitError"
+                or result.get("generation_status_code") == 429
+            )
+        ):
+            raise BenchmarkRateLimited(
+                f"Rate limited on {question['question_id']}. Progress saved to "
+                f"{checkpoint_path}. Check provider quota before resuming "
+                "with --retry-failed."
+            )
 
     return {
         "k": k,

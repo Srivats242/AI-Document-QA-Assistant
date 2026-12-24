@@ -13,7 +13,10 @@ from evaluation.index_benchmark import (
     BENCHMARK_PATH,
 )
 from evaluation.retrieval import create_retriever
-from evaluation.checkpoint_runner import run_checkpointed_evaluation
+from evaluation.checkpoint_runner import (
+    BenchmarkRateLimited,
+    run_checkpointed_evaluation,
+)
 
 
 REPORT_DIR = Path(__file__).resolve().parent / "reports"
@@ -75,7 +78,16 @@ def parse_args(args=None):
         help="Resume an existing experiment directory",
     )
 
+    parser.add_argument(
+        "--retry-failed",
+        action="store_true",
+        help="Retry failed generations while preserving other checkpoint results",
+    )
+
     parsed = parser.parse_args(args)
+
+    if parsed.retry_failed and parsed.resume is None:
+        parser.error("--retry-failed requires --resume")
 
     if parsed.delay_seconds < 0:
         parser.error("delay-seconds cannot be negative")
@@ -260,15 +272,19 @@ def main():
 
     print(f"Experiment directory: {output_dir}", flush=True)
 
-    report = run_checkpointed_evaluation(
-        questions,
-        retrieve_fn,
-        generate_answer,
-        index_summary["document_id_map"],
-        configuration,
-        checkpoint_path,
-        delay_seconds=args.delay_seconds,
-    )
+    try:
+        report = run_checkpointed_evaluation(
+            questions,
+            retrieve_fn,
+            generate_answer,
+            index_summary["document_id_map"],
+            configuration,
+            checkpoint_path,
+            delay_seconds=args.delay_seconds,
+            retry_failed=args.retry_failed,
+        )
+    except BenchmarkRateLimited as exc:
+        raise SystemExit(str(exc)) from None
 
     path = save_answer_report(
         report,
