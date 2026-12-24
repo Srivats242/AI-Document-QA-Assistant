@@ -86,21 +86,33 @@ Reranking achieved a **23.45% relative improvement in nDCG** over vector-only re
 
 See the [benchmark methodology and complete results](backend/evaluation/README.md) for latency, split design and limitations.
 
-### Answer-generation experiments
+### Full answer-generation benchmark
 
-The latest six-question balanced development experiment reported:
+The final development and held-out answer evaluations processed all 80 questions
+with the full benchmark retriever and query-aware context expansion.
 
-| Metric | Result |
-| --- | ---: |
-| Generated answers | 6/6 |
-| Citation coverage | 100% |
-| Citation validity | 100% |
-| Mean annotated citation precision | 66.67% |
-| Mean annotated citation recall | 75% |
-| Strict answer correctness | 4/6 (66.67%) |
-| Average total latency | 28.30 seconds |
+| Metric | Development (30) | Held-out (50) |
+| --- | ---: | ---: |
+| Final generated answers | 30/30 | 50/50 |
+| Citation coverage | 100% | 100% |
+| Citation validity | 100% | 100% |
+| Mean annotated citation precision | 78.89% | 70.13% |
+| Mean annotated citation recall | 88.33% | 83.00% |
+| Provisional reference-answer agreement (strict) | 26/30 (86.67%) | 40/50 (80%) |
+| Average total latency | 6.32 s | 11.76 s |
 
-These are preliminary development results, not a held-out factual-accuracy or hallucination-rate estimate. The full development and held-out answer evaluations remain to be completed. See [answer experiments](backend/evaluation/ANSWER_EXPERIMENTS.md) and [evaluation methodology](backend/evaluation/ANSWER_EVALUATION.md).
+![Final answer citation metrics](backend/evaluation/results/answer_evaluation/citation_metrics.png)
+
+The held-out evaluation recovered 21 failed generations using checkpointed
+retry functionality, preserving 13 nonfailed rows. Final completion is not
+first-attempt reliability. The reference-answer review is AI-assisted and
+provisional; claim-level grounding has not been verified against cited
+passages. Citation validity is not factual accuracy.
+
+See the [final answer evaluation](backend/evaluation/FINAL_ANSWER_EVALUATION.md)
+for per-question results, category analysis, limitations and recovery details.
+Earlier development experiments are documented in
+[answer experiments](backend/evaluation/ANSWER_EXPERIMENTS.md).
 
 ## Testing
 
