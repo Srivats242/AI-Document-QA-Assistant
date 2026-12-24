@@ -15,6 +15,7 @@ mock_vector_store.list_documents = Mock()
 mock_vector_store.get_document_info = Mock()
 mock_vector_store.delete_document = Mock()
 mock_vector_store.search_all_documents = Mock()
+mock_vector_store.search_answer_context = Mock()
 mock_vector_store.get_document_by_hash = Mock()
 mock_vector_store.get_document_stats = Mock()
 

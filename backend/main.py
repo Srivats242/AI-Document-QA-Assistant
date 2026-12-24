@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from document_processor import chunk_document
 from answer_generator import generate_answer
+from answer_retrieval import ANSWER_SOURCE_LIMIT
 from groq import GroqError
 from pdf_extractor import extract_page_text
 
@@ -19,6 +20,7 @@ from vector_store import (
     get_document_info,
     delete_document,
     search_all_documents,
+    search_answer_context,
     get_document_by_hash,
     get_document_stats
 )
@@ -53,6 +55,11 @@ class SearchRequest(BaseModel):
 class MultiSearchRequest(BaseModel):
     question: str = Field(min_length=1)
     limit: int = Field(default=5, ge=1, le=20)
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    limit: int = Field(default=ANSWER_SOURCE_LIMIT, ge=1, le=ANSWER_SOURCE_LIMIT)
+
 
 @app.get("/")
 def home():
@@ -246,7 +253,7 @@ def document_stats():
 
 
 @app.post("/ask")
-def ask_question(request: MultiSearchRequest):
+def ask_question(request: AskRequest):
     """Answer a question using passages from uploaded documents."""
 
     if not request.question.strip():
@@ -255,7 +262,7 @@ def ask_question(request: MultiSearchRequest):
             detail="Question cannot be empty"
         )
 
-    matches = search_all_documents(
+    matches = search_answer_context(
         question=request.question,
         limit=request.limit
     )

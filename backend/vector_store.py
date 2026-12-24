@@ -4,6 +4,7 @@ import chromadb
 from sentence_transformers import SentenceTransformer
 from relevance_evaluator import rerank_matches
 from search_pipeline import run_search_pipeline
+from answer_retrieval import ANSWER_SOURCE_LIMIT, retrieve_answer_context
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
@@ -187,6 +188,12 @@ def search_all_documents(question, limit=5):
         model=model,
         rerank_fn=rerank_matches
     )
+
+def search_answer_context(question, limit=ANSWER_SOURCE_LIMIT):
+    return retrieve_answer_context(
+        question, limit, collection, model, rerank_matches
+    )
+
 
 def get_document_by_hash(file_hash):
     results = collection.get(

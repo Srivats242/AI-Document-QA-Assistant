@@ -163,7 +163,7 @@ export type AskResponse = {
 
 export async function askQuestion(
   question: string,
-  limit: number = 5
+  limit: number = 10
 ): Promise<AskResponse> {
   const response = await fetch(
     `${API_BASE_URL}/ask`,

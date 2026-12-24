@@ -128,7 +128,7 @@ export default function AskAISection() {
     sourceRefs.current = {};
 
     try {
-      const response = await askQuestion(trimmedQuestion, 5);
+      const response = await askQuestion(trimmedQuestion);
       setResult(response);
     } catch (err) {
       setError(
@@ -171,6 +171,7 @@ export default function AskAISection() {
         <textarea
           id="ai-question"
           rows={3}
+          maxLength={2000}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder="What would you like to know about your documents?"
