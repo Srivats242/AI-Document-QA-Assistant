@@ -140,12 +140,90 @@ search and citations. Do not seed sensitive or unauthorized materials.
 The tool does not determine whether a PDF is safe for publication; the
 operator must review it first. Restart the API once seeding is complete.
 
+## Docker packaging
+
+The backend and frontend have separate Dockerfiles. The backend uses
+Python 3.11, the project's pinned CPU-only PyTorch version, Tesseract/English
+OCR data, one Uvicorn worker and a non-root runtime user. Its default mode
+is production (explicit HTTPS origins and a provider key are required).
+Chroma data, usage reservations and model/tokenizer caches are under
+`/data`. Mount a writable persistent disk there, owned by UID/GID 10001,
+before starting or seeding the deployed index. The frontend uses Node 22,
+a multi-stage Next.js standalone build, a non-root runtime user and a
+build-time `NEXT_PUBLIC_API_URL`. Both images include health checks.
+Neither image copies local environment files, PDFs, database folders or
+benchmark reports.
+
+### Local Docker Desktop workflow
+
+Use Docker Desktop with Linux containers. Stop existing local Uvicorn and
+Next.js processes on ports 8000 and 3000. Keep the existing backend/.env
+with the server-side Groq key; local Compose explicitly overrides the
+machine-specific storage and OCR settings. From the repository root:
+
+```powershell
+docker compose build
+docker compose up -d --wait --wait-timeout 600
+docker compose ps
+```
+
+Open http://localhost:3000 for the frontend and
+http://127.0.0.1:8000/health for the backend. The first build and start
+download dependencies and model weights and can take several minutes or
+longer. Upload an approved test PDF and confirm search, Q&A and page
+citations. To see service logs:
+
+```powershell
+docker compose logs -f backend
+```
+
+Compose is **local-only**: it explicitly enables development mode for
+uploads/deletion and publishes both ports on 127.0.0.1. Its named volume
+starts empty, independent of the existing laptop index. Restart or bring
+the services down without deleting indexed documents:
+
+```powershell
+docker compose down
+docker compose up -d --wait --wait-timeout 600
+```
+
+Do not use `docker compose down -v` unless you intend to permanently
+remove the local Docker index and model cache. Do not expose this local
+Compose configuration publicly. Production requires a separate disk
+containing only approved demo content.
+
+### Cloud image configuration
+
+For cloud hosting, build the backend image using the backend directory as
+build context, configure the environment described above and let the host
+set PORT as needed. The backend defaults to production and must receive
+the Groq key only at runtime. Mount persistent storage, seed the production
+sample offline and start the service with one worker.
+
+Build the frontend with the actual public backend HTTPS origin, for example:
+
+```bash
+docker build -t document-qa-frontend \
+  --build-arg NEXT_PUBLIC_API_URL=https://api.example.com frontend
+```
+
+The browser calls that public URL, not the internal Docker service name.
+Changing the public API URL requires rebuilding the frontend. Keep the
+backend CORS setting aligned with the real frontend HTTPS origin. The
+hosting provider must terminate HTTPS and enforce ingress limits.
+
+The Container Smoke Test GitHub Actions workflow builds both images on
+Docker-related changes (and can also be triggered manually), verifies the
+local health endpoints and OCR, then seeds a separate production volume
+and tests the read-only endpoints and retrieval. It uses a dummy provider
+key, so it does not send GroqCloud requests. Run it manually after other
+runtime changes if needed.
+
 ## Before publishing a public demo
 
 - Keep API credentials server-side; never bundle them into the frontend.
 - Use a separate index containing only public or authorized demo documents.
 - Configure hosting ingress limits and monitor shared demo usage.
-- Package the backend with its PDF/OCR runtime dependencies and model cache.
 - Run backend/frontend tests, deploy, and verify the public demo against sample
   questions, citations, unsupported requests, and failure cases.
 

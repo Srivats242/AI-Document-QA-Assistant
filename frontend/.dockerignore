@@ -1,0 +1,16 @@
+# Only the source files needed by the build enter the context.
+*
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!public/
+!public/**
+!src/
+!src/**
+# Never include env files in the image, including standalone output.
+.env*
+**/.env*
+**/*.pem

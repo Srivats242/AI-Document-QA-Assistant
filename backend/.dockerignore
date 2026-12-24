@@ -1,0 +1,23 @@
+# Deny by default: do not send local .env, PDFs, indices, reports or tests.
+*
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!answer_generator.py
+!answer_retrieval.py
+!app_config.py
+!citation_utils.py
+!context_expander.py
+!demo_guard.py
+!document_processor.py
+!main.py
+!pdf_extractor.py
+!persistent_store.py
+!production_budget.py
+!rag_prompt.py
+!relevance_evaluator.py
+!search_pipeline.py
+!seed_demo.py
+!source_quality.py
+!text_cleaner.py
+!vector_store.py

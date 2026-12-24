@@ -1,0 +1,112 @@
+name: Container Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "backend/Dockerfile"
+      - "backend/.dockerignore"
+      - "backend/requirements.txt"
+      - "frontend/Dockerfile"
+      - "frontend/.dockerignore"
+      - "frontend/next.config.ts"
+      - "frontend/package*.json"
+      - "compose.yaml"
+      - ".github/workflows/container-smoke.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/Dockerfile"
+      - "backend/.dockerignore"
+      - "backend/requirements.txt"
+      - "frontend/Dockerfile"
+      - "frontend/.dockerignore"
+      - "frontend/next.config.ts"
+      - "frontend/package*.json"
+      - "compose.yaml"
+      - ".github/workflows/container-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # Deliberately not a real provider key. No LLM calls in this workflow.
+      SMOKE_KEY: smoke-test-no-provider-calls
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start local containers
+        run: |
+          printf 'GROQ_API_KEY=%s\n' "$SMOKE_KEY" > backend/.env
+          docker compose config --quiet
+          docker compose build
+          docker compose up -d --wait --wait-timeout 600
+
+      - name: Verify local API, frontend and OCR runtime
+        run: |
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/capabilities | python -c 'import json,sys; assert json.load(sys.stdin)["read_only_demo"] is False'
+          curl -fsS http://127.0.0.1:3000/ -o /dev/null
+          docker compose exec -T backend python - <<'PY'
+          import pymupdf
+          from pdf_extractor import extract_page_text
+          with pymupdf.open() as original, pymupdf.open() as scan:
+              page = original.new_page()
+              page.insert_text((72, 72), "Library sample document", fontsize=20)
+              image = page.get_pixmap(matrix=pymupdf.Matrix(2, 2))
+              scanned_page = scan.new_page()
+              scanned_page.insert_image(scanned_page.rect, pixmap=image)
+              assert "library" in extract_page_text(scanned_page).lower()
+          PY
+          docker compose down
+
+      - name: Seed isolated production volume and start public-mode backend
+        run: |
+          docker volume create document-qa-ci-demo
+          docker run --rm \
+            --mount type=volume,source=document-qa-ci-demo,target=/data \
+            -e CORS_ALLOWED_ORIGINS=https://demo.example.test \
+            -e GROQ_API_KEY="$SMOKE_KEY" \
+            document-qa-backend:local python -m seed_demo --sample
+          docker run -d --name document-qa-ci-public \
+            -p 127.0.0.1:8000:8000 \
+            --mount type=volume,source=document-qa-ci-demo,target=/data \
+            -e CORS_ALLOWED_ORIGINS=https://demo.example.test \
+            -e GROQ_API_KEY="$SMOKE_KEY" \
+            document-qa-backend:local
+          for attempt in $(seq 1 120); do
+            if curl -fsS --max-time 5 http://127.0.0.1:8000/health >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Verify persistent public sample and read-only safeguards
+        run: |
+          curl -fsS http://127.0.0.1:8000/capabilities | python -c 'import json,sys; assert json.load(sys.stdin)["read_only_demo"] is True'
+          curl -fsS http://127.0.0.1:8000/documents | python -c 'import json,sys; docs=json.load(sys.stdin)["documents"]; assert any(d["filename"] == "Fictional_Library_Service_Guide.pdf" for d in docs)'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/upload)" = 403
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE http://127.0.0.1:8000/documents/example)" = 403
+          curl -fsS --max-time 240 http://127.0.0.1:8000/search/all \
+            -H 'Content-Type: application/json' \
+            -d '{"question":"How many books can a member borrow?","limit":5}' \
+            | python -c 'import json,sys; assert json.load(sys.stdin)["matches"]'
+
+      - name: Container logs on failure
+        if: failure()
+        run: |
+          docker compose logs --tail=100 || true
+          docker logs --tail=100 document-qa-ci-public || true
+
+      - name: Clean up isolated CI containers and data
+        if: always()
+        run: |
+          docker rm -f document-qa-ci-public 2>/dev/null || true
+          docker volume rm document-qa-ci-demo 2>/dev/null || true
+          docker compose down -v || true
