@@ -1,4 +1,5 @@
 import hashlib  
+import os
 from uuid import uuid4
 
 import pymupdf
@@ -10,7 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from document_processor import chunk_document
 from answer_generator import generate_answer
 from answer_retrieval import ANSWER_SOURCE_LIMIT
-from groq import GroqError
+from groq import APIConnectionError, APIStatusError, APITimeoutError, GroqError
+from production_budget import ContextBudgetError, DEFAULT_MODEL, fit_answer_context
 from pdf_extractor import extract_page_text
 
 from vector_store import (
@@ -273,11 +275,55 @@ def ask_question(request: AskRequest):
             detail="No indexed passages found"
         )
 
+    model = os.getenv("GROQ_MODEL", DEFAULT_MODEL)
+
+    try:
+        matches = fit_answer_context(request.question, matches, model)
+    except ContextBudgetError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="The question and document evidence are too long. Try a shorter question."
+        ) from exc
+
     try:
         answer = generate_answer(
             question=request.question,
-            matches=matches
+            matches=matches,
+            model=model,
+            production=True,
         )
+    except APITimeoutError as exc:
+        raise HTTPException(
+            status_code=504,
+            detail="The AI service timed out. Please try again."
+        ) from exc
+    except APIConnectionError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="The AI service is temporarily unavailable. Please try again."
+        ) from exc
+    except APIStatusError as exc:
+        if exc.status_code == 429:
+            retry_after = exc.response.headers.get("retry-after", "")
+            headers = (
+                {"Retry-After": retry_after}
+                if retry_after.isascii() and retry_after.isdecimal()
+                else None
+            )
+            raise HTTPException(
+                status_code=429,
+                detail="AI usage limit reached. Please try again later.",
+                headers=headers,
+            ) from exc
+        if exc.status_code == 413:
+            raise HTTPException(
+                status_code=503,
+                detail="The AI service cannot process this request within its limits. Try fewer sources or a shorter question."
+            ) from exc
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to generate an AI answer"
+        ) from exc
     except (GroqError, ValueError) as exc:
         print(
             f"AI generation error: {type(exc).__name__}, "
