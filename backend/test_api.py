@@ -62,6 +62,30 @@ class TestAPI(unittest.TestCase):
             {"status": "healthy"}
         )
 
+    def test_cors_allowed_origin(self):
+        origin = main.get_config().cors_origins[0]
+        response = self.client.options(
+            "/ask",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Content-Type",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("access-control-allow-origin"), origin)
+
+    def test_cors_rejects_unconfigured_origin(self):
+        origin = "https://unconfigured.invalid"
+        while origin in main.get_config().cors_origins:
+            origin = origin.replace(".invalid", "x.invalid")
+        response = self.client.options(
+            "/ask",
+            headers={"Origin": origin, "Access-Control-Request-Method": "POST"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("access-control-allow-origin", response.headers)
+
     def test_missing_document(self):
         data = {
             "document_id": "nonexistent-document",

@@ -35,9 +35,46 @@ These per-request safeguards do not enforce shared organization-wide
 per-minute or daily limits across concurrent users. Public request admission
 controls and quotas are still needed before deployment.
 
+## Deployment configuration and persistent storage
+
+For local development, retain the existing backend/.env and the default
+`backend/chroma_db` directory. New settings are optional in development.
+Relative database paths are resolved against the backend directory, not the
+working directory. Restart the API after changing environment variables.
+
+For a deployed API, configure these values in the hosting environment:
+
+| Variable | Example | Purpose |
+| --- | --- | --- |
+| APP_ENV | production | Validate explicit production settings at startup |
+| CORS_ALLOWED_ORIGINS | https://frontend.example.com | Comma-separated browser origins (HTTPS in production) |
+| CHROMA_DB_PATH | /data/chroma | Absolute path on a writable persistent volume |
+| GROQ_API_KEY | configured as a secret | Server-side provider credential |
+| GROQ_MODEL | openai/gpt-oss-20b | Generation model |
+| TESSDATA_PREFIX | /usr/share/tesseract-ocr/5/tessdata | Actual OCR language-data location on the host |
+
+The frontend uses `NEXT_PUBLIC_API_URL` (see frontend/.env.example), which
+must be set to the deployed backend HTTPS URL before building the frontend.
+Only the URL is public; never place the Groq key in a NEXT_PUBLIC variable.
+
+The storage directory is created if missing. Chroma persists extracted
+passages, embeddings and page metadata in the `document_chunks` collection.
+Changing the path selects a different index; it does not copy or migrate
+existing documents or store original PDFs. Mount the host's persistent volume
+at the configured path, and use a single backend process with the embedded
+database until a multi-process deployment strategy is explicitly tested.
+A normal ephemeral container directory is not sufficient to retain data across
+redeployments. Production must use a separate approved document index rather
+than the local default or benchmark index. Do not copy private documents into
+a public demo. Keep storage paths outside Git or explicitly ignored.
+
+The production configuration rejects missing origins, insecure origins,
+relative or local-default storage paths, and missing provider credentials.
+The exact host volume configuration and public deployment are not yet tested.
+CORS is a browser policy, not authentication or access control.
+
 ## Before publishing a public demo
 
-- Configure CORS and persistent index storage through environment variables.
 - Keep API credentials server-side; never bundle them into the frontend.
 - Use a separate index containing only public or authorized demo documents.
 - Restrict document uploads/deletion and limit public question requests.

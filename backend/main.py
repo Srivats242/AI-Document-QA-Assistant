@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from fastapi.middleware.cors import CORSMiddleware
 
+from app_config import get_config
 from document_processor import chunk_document
 from answer_generator import generate_answer
 from answer_retrieval import ANSWER_SOURCE_LIMIT
@@ -36,10 +37,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=list(get_config().cors_origins),
     allow_credentials=False,
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["*"],

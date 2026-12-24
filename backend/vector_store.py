@@ -1,6 +1,6 @@
-from pathlib import Path
+from app_config import get_config
+from persistent_store import open_persistent_store
 
-import chromadb
 from sentence_transformers import SentenceTransformer
 from relevance_evaluator import rerank_matches
 from search_pipeline import run_search_pipeline
@@ -8,16 +8,11 @@ from answer_retrieval import ANSWER_SOURCE_LIMIT, retrieve_answer_context
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
-DB_PATH = Path(__file__).resolve().parent / "chroma_db"
+DB_PATH = get_config().chroma_db_path
+
+client, collection = open_persistent_store(DB_PATH)
 
 model = SentenceTransformer(MODEL_NAME)
-
-client = chromadb.PersistentClient(path=str(DB_PATH))
-
-collection = client.get_or_create_collection(
-    name="document_chunks",
-    metadata={"hnsw:space": "cosine"}
-)
 
 
 def store_document(document_id, filename, chunks, file_hash=None):
