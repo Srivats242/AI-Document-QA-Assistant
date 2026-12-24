@@ -7,6 +7,7 @@ import {
   type SubmitEvent,
 } from "react";
 import {
+  fetchDemoCapabilities,
   fetchDocumentStats,
   fetchDocuments,
   deleteDocument,
@@ -21,6 +22,21 @@ import SearchResultCard from "@/components/SearchResultCard";
 import AskAISection from "@/components/AskAISection";
 
 export default function Home() {
+  const [readOnlyDemo, setReadOnlyDemo] = useState<boolean | null>(null);
+  const canEdit = readOnlyDemo === false;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchDemoCapabilities(controller.signal)
+      .then((value) => {
+        if (!controller.signal.aborted) setReadOnlyDemo(value);
+      })
+      .catch(() => {
+        // Leave edit controls disabled if the API mode cannot be verified.
+      });
+    return () => controller.abort();
+  }, []);
+
   const [stats, setStats] =
     useState<DocumentStats | null>(null);
 
@@ -134,6 +150,7 @@ export default function Home() {
 
   // Delete an indexed document after confirmation.
   async function handleDelete(document: DocumentRecord) {
+    if (!canEdit) return;
     const confirmed = window.confirm(
       `Are you sure you want to delete "${document.filename}"?\n\n` +
       `Document ID: ${document.document_id}\n\n` +
@@ -182,6 +199,7 @@ export default function Home() {
   async function handleUpload(
     event: ChangeEvent<HTMLInputElement>
   ) {
+    if (!canEdit) return;
     const file = event.currentTarget.files?.[0];
 
     if (!file) {
@@ -336,7 +354,7 @@ export default function Home() {
           </div>
 
           <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-            Dashboard Preview
+            {readOnlyDemo === true ? "Read-only demo" : "Dashboard Preview"}
           </span>
         </div>
       </header>
@@ -349,8 +367,7 @@ export default function Home() {
           </h2>
 
           <p className="mt-2 text-slate-600">
-            Manage your documents and find relevant information
-            using semantic search.
+            {canEdit ? "Manage your documents and find relevant information using semantic search." : "Explore the indexed document library using semantic search and AI answers."}
           </p>
         </section>
 
@@ -392,6 +409,7 @@ export default function Home() {
         <div className="grid gap-6 lg:grid-cols-2">
           
           {/* Upload section */}
+          {canEdit ? (
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h3 className="text-lg font-semibold">
               Upload Documents
@@ -462,6 +480,23 @@ export default function Home() {
               )}
             </div>
           </section>
+          ) : (
+            <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="text-lg font-semibold">
+                {readOnlyDemo === true ? "Public document library" : "Document editing unavailable"}
+              </h3>
+              <p className="mt-2 text-sm text-slate-600">
+                {readOnlyDemo === true
+                  ? "Explore preloaded sample documents. Uploads and deletion are disabled."
+                  : "Editing remains disabled until the backend permissions can be verified."}
+              </p>
+              {readOnlyDemo === true && (
+                <p className="mt-4 text-sm text-slate-600">
+                  AI answers are limited to one request per minute and 20 per rolling day across all visitors.
+                </p>
+              )}
+            </section>
+          )}
           {/* Semantic search section */}
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h3 className="text-lg font-semibold">
@@ -469,7 +504,7 @@ export default function Home() {
             </h3>
 
             <p className="mt-2 text-sm text-slate-500">
-              Find relevant passages across your uploaded PDFs.
+              Find relevant passages across indexed PDFs.
             </p>
 
             <form
@@ -486,6 +521,7 @@ export default function Home() {
               <textarea
                 id="question"
                 rows={4}
+                maxLength={2000}
                 value={searchQuestion}
                 onChange={(event) =>
                   setSearchQuestion(event.target.value)
@@ -671,7 +707,7 @@ export default function Home() {
               </h3>
 
               <p className="mt-2 text-sm text-slate-500">
-                View and manage your indexed documents.
+                {canEdit ? "View and manage your indexed documents." : "Browse indexed documents."}
               </p>
             </div>
 
@@ -709,11 +745,11 @@ export default function Home() {
             ) : documents.length === 0 ? (
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-8 text-center">
                 <p className="font-medium text-slate-700">
-                  No documents uploaded yet
+                  No documents indexed yet
                 </p>
 
                 <p className="mt-2 text-sm text-slate-500">
-                  Upload a PDF to get started.
+                  {canEdit ? "Upload a PDF to get started." : "The demo library is currently empty."}
                 </p>
               </div>
             ) : (
@@ -740,6 +776,7 @@ export default function Home() {
                         Indexed
                       </span>
 
+                      {canEdit && (
                       <button
                         type="button"
                         onClick={() => void handleDelete(document)}
@@ -750,6 +787,7 @@ export default function Home() {
                           ? "Deleting..."
                           : "Delete"}
                       </button>
+                      )}
                     </div>
                   </div>
                 ))}

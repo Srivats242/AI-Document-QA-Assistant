@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 
 from app_config import get_config
+from demo_guard import DemoRateLimiter, PublicDemoMiddleware
 from document_processor import chunk_document
 from answer_generator import generate_answer
 from answer_retrieval import ANSWER_SOURCE_LIMIT
@@ -28,18 +29,31 @@ from vector_store import (
     get_document_stats
 )
 
+config = get_config()
+read_only_demo = config.environment == "production"
+
 app = FastAPI(
     title="AI Document Q&A Assistant",
     description="Document processing and semantic search API",
-    version="0.5.0"
+    version="0.5.0",
+    docs_url=None if read_only_demo else "/docs",
+    redoc_url=None if read_only_demo else "/redoc",
+    openapi_url=None if read_only_demo else "/openapi.json",
 )
 
 
+if read_only_demo:
+    app.add_middleware(
+        PublicDemoMiddleware,
+        limiter=DemoRateLimiter(config.chroma_db_path / "demo_usage.sqlite3"),
+    )
+
+# CORS is outermost so browser clients receive readable quota errors.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=list(get_config().cors_origins),
+    allow_origins=list(config.cors_origins),
     allow_credentials=False,
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST"] if read_only_demo else ["GET", "POST", "DELETE"],
     allow_headers=["*"],
 )
 
@@ -49,11 +63,11 @@ MAX_FILE_SIZE = 10 * 1024 * 1024
 
 class SearchRequest(BaseModel):
     document_id: str
-    question: str = Field(min_length=1)
+    question: str = Field(min_length=1, max_length=2000)
     limit: int = Field(default=5, ge=1, le=20)
 
 class MultiSearchRequest(BaseModel):
-    question: str = Field(min_length=1)
+    question: str = Field(min_length=1, max_length=2000)
     limit: int = Field(default=5, ge=1, le=20)
 
 class AskRequest(BaseModel):
@@ -69,6 +83,11 @@ def home():
 @app.get("/health")
 def health():
     return {"status": "healthy"}
+
+
+@app.get("/capabilities")
+def capabilities():
+    return {"read_only_demo": read_only_demo}
 
 
 @app.post("/upload")

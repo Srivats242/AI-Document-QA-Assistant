@@ -3,6 +3,20 @@ const API_BASE_URL = (
   "http://127.0.0.1:8000"
 ).replace(/\/+$/, "");
 
+export async function fetchDemoCapabilities(
+  signal?: AbortSignal
+): Promise<boolean> {
+  const response = await fetch(`${API_BASE_URL}/capabilities`, { signal });
+  if (!response.ok) {
+    throw new Error("Unable to check document editing permissions.");
+  }
+  const result = await response.json();
+  if (typeof result.read_only_demo !== "boolean") {
+    throw new Error("Invalid document editing permissions.");
+  }
+  return result.read_only_demo;
+}
+
 export type DocumentStats = {
   total_documents: number;
   total_chunks: number;

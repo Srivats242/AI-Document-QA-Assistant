@@ -31,9 +31,9 @@ available. Provider timeouts return 504; connection failures and rejected
 oversized provider requests return 503. Other provider errors return 502.
 No upstream error body or credentials are returned to the client.
 
-These per-request safeguards do not enforce shared organization-wide
-per-minute or daily limits across concurrent users. Public request admission
-controls and quotas are still needed before deployment.
+These per-request safeguards are not exact provider token accounting.
+The production admission policy below additionally limits shared request
+volume, but provider limits may also be consumed by other clients.
 
 ## Deployment configuration and persistent storage
 
@@ -73,11 +73,78 @@ relative or local-default storage paths, and missing provider credentials.
 The exact host volume configuration and public deployment are not yet tested.
 CORS is a browser policy, not authentication or access control.
 
+## Public demo safeguards
+
+When `APP_ENV=production`, all document mutation requests are rejected
+at the backend before reading uploaded file content. The frontend checks
+`GET /capabilities` and hides upload/delete controls unless the backend
+explicitly reports that editing is available. Development still supports
+the existing document management workflow. Production disables interactive
+API documentation; CORS allows the configured frontend to read API errors.
+
+Production POST bodies are capped at 16 KiB, including streamed JSON
+requests. Search and AI questions have a 2,000-character limit.
+
+### Shared rolling request quotas
+
+| Operation | Per minute | Per rolling 24 hours |
+| --- | ---: | ---: |
+| AI answers (`/ask`) | 1 | 20 |
+| Semantic search (`/search`, `/search/all`) | 12 | 300 |
+| Document metadata and statistics | 60 | 1,000 |
+
+The limiter is global across public visitors, rather than trusting client IP
+or forwarded headers. SQLite records reservations atomically in
+`CHROMA_DB_PATH/demo_usage.sqlite3`. Reservations survive restarts on the
+persistent volume and are charged before expensive processing, including
+failed or invalid requests that reach the admission check. Limit responses
+return 429 and a Retry-After header. If usage recording fails, the API
+returns 503 rather than bypassing the quota.
+
+The AI limit conservatively reserves up to 20 attempts per day against the
+current provider account's token allowance. It is not exact provider token
+accounting and does not cover other clients sharing the provider key. It also
+does not prevent one anonymous visitor from exhausting the shared allowance.
+Use a dedicated demo provider key/account where practical, ingress request
+size and connection/time limits, and host-level abuse controls. Keep the
+single-backend deployment model; do not scale with independent quota files.
+
+### Populate the demo safely
+
+After the production environment and persistent mount are configured, stop
+the API and run the seeding command from the backend directory on the host:
+
+```bash
+python -m seed_demo --sample
+```
+
+The command generates and indexes a two-page fictional library guide through
+the existing PDF extraction, chunking and embedding pipeline. It requires
+production configuration, only writes to the configured dedicated index, and
+skips already indexed identical PDF content. No private local data or
+benchmark database is copied. Example questions:
+
+- How many books may a member borrow? (8 books, page 1)
+- How long can a quiet study room be reserved? (2 hours per day, page 2)
+- How many attendees can the digital skills workshop accommodate? (20, page 2)
+
+To seed other PDFs, select specific files whose contents **and filenames** are
+approved for public display:
+
+```bash
+python -m seed_demo --public-pdf /path/to/approved.pdf --confirm-public
+```
+
+All indexed text and filenames are available to anonymous visitors through
+search and citations. Do not seed sensitive or unauthorized materials.
+The tool does not determine whether a PDF is safe for publication; the
+operator must review it first. Restart the API once seeding is complete.
+
 ## Before publishing a public demo
 
 - Keep API credentials server-side; never bundle them into the frontend.
 - Use a separate index containing only public or authorized demo documents.
-- Restrict document uploads/deletion and limit public question requests.
+- Configure hosting ingress limits and monitor shared demo usage.
 - Package the backend with its PDF/OCR runtime dependencies and model cache.
 - Run backend/frontend tests, deploy, and verify the public demo against sample
   questions, citations, unsupported requests, and failure cases.

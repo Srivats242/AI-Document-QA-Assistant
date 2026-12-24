@@ -154,7 +154,7 @@ export default function AskAISection() {
       </h3>
 
       <p className="mt-2 text-sm text-slate-500">
-        Generate answers using passages from your uploaded PDFs.
+        Generate answers using passages from indexed PDFs.
       </p>
 
       <form
