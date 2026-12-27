@@ -103,6 +103,17 @@ jobs:
             -d '{"question":"How many books can a member borrow?","limit":5}' \
             | python -c 'import json,sys; assert json.load(sys.stdin)["matches"]'
 
+      - name: Verify production data survives container recreation
+        run: |
+          sample_id() {
+            curl -fsS http://127.0.0.1:18000/documents | python -c 'import json,sys; docs=json.load(sys.stdin)["documents"]; print(next(d["document_id"] for d in docs if d["filename"] == "Fictional_Library_Service_Guide.pdf"))'
+          }
+          before="$(sample_id)"
+          test -n "$before"
+          docker compose --env-file .env.production -f compose.production.yaml down
+          docker compose --env-file .env.production -f compose.production.yaml up -d --no-build --pull never --wait --wait-timeout 600
+          test "$(sample_id)" = "$before"
+
       - name: Container logs on failure
         if: failure()
         run: |
