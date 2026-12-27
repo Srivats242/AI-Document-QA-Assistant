@@ -39,6 +39,10 @@ on:
       - "production.env.example"
       - ".github/workflows/container-smoke.yml"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
