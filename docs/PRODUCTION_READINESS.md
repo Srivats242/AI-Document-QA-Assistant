@@ -194,6 +194,9 @@ containing only approved demo content.
 
 ### Cloud image configuration
 
+For a provider-independent single-host stack, see the
+[production Docker Compose guide](PRODUCTION_COMPOSE.md).
+
 For cloud hosting, build the backend image using the backend directory as
 build context, configure the environment described above and let the host
 set PORT as needed. The backend defaults to production and must receive
