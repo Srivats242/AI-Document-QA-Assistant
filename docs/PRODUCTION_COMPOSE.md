@@ -47,6 +47,10 @@ Do not use `down -v` on a real deployment: it deletes the named volume.
 
 ## Deploy after choosing infrastructure
 
+For repeatable Linux releases, use the [release automation guide](RELEASE_AUTOMATION.md).
+Once a stack is managed by those scripts, use its recorded image tags and
+Compose template instead of the default-tag manual commands on this page.
+
 - Set real frontend and API hostnames (without scheme, port, or path)
   in `.env.production` and set a real Groq API key on the host only.
   Keep the file out of Git; restrict its permissions on the server.

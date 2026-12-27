@@ -1,0 +1,35 @@
+name: Release Script Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "tests/test_release_scripts.py"
+      - "compose.production.yaml"
+      - ".github/workflows/release-script-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "tests/test_release_scripts.py"
+      - "compose.production.yaml"
+      - ".github/workflows/release-script-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Bash syntax
+        run: |
+          bash -n scripts/deploy.sh
+          bash -n scripts/rollback.sh
+          bash -n scripts/release_common.sh
+      - name: Test isolated deployment and rollback transitions
+        run: python3 -m unittest discover -s tests -p 'test_release_scripts.py' -v

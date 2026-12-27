@@ -11,6 +11,12 @@ requires a maintenance window. Rehearse it with fictional sample data
 before relying on it in production. These commands are not an automated
 backup service.
 
+**Managed releases:** the examples below assume the original manual Compose
+stack and default image tags. If you use the deployment scripts, adapt the
+stop/start commands and image reference as described in
+[RELEASE_AUTOMATION.md](RELEASE_AUTOMATION.md#inspectbackup-a-managed-release).
+Do not restart a managed deployment using the default image tag.
+
 ## Create an offline backup
 
 From the repository root on the host, identify and inspect the actual

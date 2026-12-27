@@ -4,7 +4,7 @@ name: document-qa-production
 
 services:
   backend:
-    image: document-qa-backend:production
+    image: "document-qa-backend:${RELEASE_TAG:-production}"
     build:
       context: ./backend
     environment:
@@ -32,7 +32,7 @@ services:
         max-file: "3"
 
   frontend:
-    image: document-qa-frontend:production
+    image: "document-qa-frontend:${RELEASE_TAG:-production}"
     build:
       context: ./frontend
       args:
