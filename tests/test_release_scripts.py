@@ -207,5 +207,23 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.saved(), ["-", "-", "-"])
 
 
+    def test_no_previous_release_refuses_rollback(self):
+        first = self.deploy_first()
+        self.call("rollback", ok=False)
+        self.assertEqual(self.saved(), [first, "-", "-"])
+        self.assertEqual(self.mock()["active"], first)
+
+    def test_failed_rollback_retains_pending_and_recovers(self):
+        first = self.deploy_first()
+        self.next_commit()
+        self.call("deploy")
+        second = self.saved()[0]
+        self.call("rollback", ok=False, FAIL_UP="1")
+        self.assertEqual(self.saved(), [second, first, first])
+        self.call("rollback")
+        self.assertEqual(self.saved(), [second, first, "-"])
+        self.assertEqual(self.mock()["active"], second)
+
+
 if __name__ == "__main__":
     unittest.main()
