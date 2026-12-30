@@ -201,3 +201,8 @@ class Verification(unittest.TestCase):
         self.source["filename"] = 'other.pdf'
         with self.assertRaises(demo.CheckFailed):
             demo.check_search(self.search, self.doc)
+
+    def test_zero_page(self):
+        self.source["page_number"] = 0
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_search(self.search, self.doc)
