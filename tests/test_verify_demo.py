@@ -91,3 +91,8 @@ class Verification(unittest.TestCase):
         del self.headers["Access-Control-Allow-Origin"]
         with self.assertRaises(demo.CheckFailed):
             demo.decode(self.headers, b"{}", FRONT)
+
+    def test_proxy_html_as_json(self):
+        self.headers.replace_header("Content-Type", "text/html")
+        with self.assertRaises(demo.CheckFailed):
+            demo.decode(self.headers, b"{}", FRONT)
