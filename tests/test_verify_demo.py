@@ -226,3 +226,8 @@ class Verification(unittest.TestCase):
         self.source["text"] = ' '
         with self.assertRaises(demo.CheckFailed):
             demo.check_search(self.search, self.doc)
+
+    def test_irrelevant_passage(self):
+        self.source["text"] = 'Wi-Fi is free'
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_search(self.search, self.doc)
