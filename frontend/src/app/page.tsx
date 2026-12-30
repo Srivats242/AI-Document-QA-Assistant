@@ -341,6 +341,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      <a href="#question" className="sr-only focus:not-sr-only focus:block focus:p-3 focus:text-blue-700">
+        Skip to document search
+      </a>
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
           <div>
