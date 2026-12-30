@@ -1,3 +1,7 @@
+import { sampleRecord, sampleSearch, sampleAnswer } from "./sample";
+
+export const browserDemo = process.env.NEXT_PUBLIC_SAMPLE_MODE === "true";
+
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL?.trim() ||
   "http://127.0.0.1:8000"
@@ -6,6 +10,7 @@ const API_BASE_URL = (
 export async function fetchDemoCapabilities(
   signal?: AbortSignal
 ): Promise<boolean> {
+  if (browserDemo) return true;
   const response = await fetch(`${API_BASE_URL}/capabilities`, { signal });
   if (!response.ok) {
     throw new Error("Unable to check document editing permissions.");
@@ -38,6 +43,7 @@ export type DocumentsResponse = {
 export async function fetchDocumentStats(
   signal?: AbortSignal
 ): Promise<DocumentStats> {
+  if (browserDemo) return { total_documents: 1, total_chunks: sampleRecord.total_chunks, total_indexed_pages: 2 };
   const response = await fetch(
     `${API_BASE_URL}/stats`,
     { signal }
@@ -55,6 +61,7 @@ export async function fetchDocumentStats(
 export async function fetchDocuments(
   signal?: AbortSignal
 ): Promise<DocumentsResponse> {
+  if (browserDemo) return { count: 1, documents: [sampleRecord] };
   const response = await fetch(
     `${API_BASE_URL}/documents`,
     { signal }
@@ -136,6 +143,7 @@ export async function searchAllDocuments(
   question: string,
   limit: number = 5
 ): Promise<SearchResponse> {
+  if (browserDemo) return sampleSearch(question, limit);
   const response = await fetch(
     `${API_BASE_URL}/search/all`,
     {
@@ -183,6 +191,7 @@ export async function askQuestion(
   limit: number = 10,
   signal?: AbortSignal
 ): Promise<AskResponse> {
+  if (browserDemo) return sampleAnswer(question, signal);
   const response = await fetch(
     `${API_BASE_URL}/ask`,
     {

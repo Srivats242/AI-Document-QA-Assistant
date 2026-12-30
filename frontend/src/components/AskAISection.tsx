@@ -4,7 +4,7 @@ import { useRef, useState, type SubmitEvent } from "react";
 import ReactMarkdown from "react-markdown";
 import { SKIP, visit } from "unist-util-visit";
 import type { Root, PhrasingContent } from "mdast";
-import { askQuestion, type AskResponse } from "@/lib/api";
+import { browserDemo, askQuestion, type AskResponse } from "@/lib/api";
 
 // Convert citation text nodes into Markdown links.
 // Existing links and inline code are left unchanged.
@@ -176,7 +176,9 @@ export default function AskAISection() {
       </h3>
 
       <p className="mt-2 text-sm text-slate-500">
-        Generate answers using passages from indexed PDFs.
+        {browserDemo
+          ? "MiniLM finds matching passages in the fictional guide. Answers quote the source directly. Try asking how many books members can borrow."
+          : "Generate answers using passages from indexed PDFs."}
       </p>
 
       <form
@@ -234,7 +236,7 @@ export default function AskAISection() {
 
       {loading && (
         <p role="status" className="mt-4 text-sm text-blue-600">
-          Searching documents and generating an answer...
+          {browserDemo ? "Loading MiniLM and comparing passages in this tab…" : "Searching documents and generating an answer..."}
         </p>
       )}
 
@@ -248,7 +250,7 @@ export default function AskAISection() {
         <div className="mt-6 space-y-5">
           <div className="rounded-lg border border-blue-100 bg-blue-50 p-5">
             <h4 className="font-semibold text-slate-800">
-              AI-Generated Answer
+              {browserDemo ? "Answer from the guide" : "AI-Generated Answer"}
               <button type="button" className="ml-3 text-sm font-normal text-blue-700 underline"
                 onClick={() => downloadAnswer(result)}>Save with sources</button>
             </h4>
