@@ -180,6 +180,13 @@ export default function AskAISection() {
 
         <textarea
           id="ai-question"
+          aria-describedby="question-help"
+          onKeyDown={event => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
           rows={3}
           maxLength={2000}
           value={question}
@@ -188,6 +195,9 @@ export default function AskAISection() {
           className="w-full resize-none rounded-lg border border-slate-300 p-3 text-sm focus:border-blue-500 focus:outline-none"
         />
 
+        <p id="question-help" className="text-xs text-slate-600">
+          {2000 - question.length} characters left · Ctrl or Command + Enter to ask
+        </p>
         <button
           type="submit"
           disabled={loading || !question.trim()}
