@@ -105,3 +105,20 @@ def check_stats(data, doc):
                 "total_chunks": doc["total_chunks"]}
     for key, count in expected.items():
         require(positive(data.get(key)) and data[key] == count, "Statistics mismatch")
+
+
+QUESTION = "How many books may a member borrow and for how long?"
+
+
+def check_sources(items, count, doc):
+    require(positive(count) and isinstance(items, list) and len(items) == count,
+            "Inconsistent evidence count")
+    for source in items:
+        require(isinstance(source, dict) and source.get("filename") == SAMPLE and
+                source.get("document_id") == doc["document_id"], "Unexpected source")
+        require(positive(source.get("page_number")) and source["page_number"] <= 2,
+                "Invalid page reference")
+        require(isinstance(source.get("text"), str) and source["text"].strip(),
+                "Missing evidence text")
+    return [s for s in items if s["page_number"] == 1 and
+            "8 books for 21 days" in " ".join(s["text"].lower().split())]
