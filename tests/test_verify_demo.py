@@ -302,3 +302,11 @@ class Verification(unittest.TestCase):
         self.passed.append("late")
         self.assertEqual(report["passed"], [])
         self.assertTrue(report["ok"])
+
+    def test_receipt_collision_does_not_erase_prior_evidence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "run.json"
+            demo.write_receipt(path, {"ok": False})
+            with self.assertRaises(FileExistsError):
+                demo.write_receipt(path, {"ok": True})
+            self.assertEqual(json.loads(path.read_text()), {"ok": False})
