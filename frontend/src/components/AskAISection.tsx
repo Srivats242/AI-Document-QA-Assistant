@@ -205,6 +205,15 @@ export default function AskAISection() {
         >
           {loading ? "Generating Answer..." : "Ask AI"}
         </button>
+        {!loading && (question || result || error) && (
+          <button type="button" className="ml-3 text-sm underline" onClick={() => {
+            setResult(null);
+            setQuestion("");
+            setError(null);
+            setSelectedCitation(null);
+            document.getElementById("ai-question")?.focus();
+          }}>Clear answer</button>
+        )}
         {loading && (
           <button type="button" className="ml-3 text-sm underline"
             onClick={() => request.current?.abort()}>Stop waiting</button>
