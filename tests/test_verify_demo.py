@@ -181,3 +181,8 @@ class Verification(unittest.TestCase):
         self.stats["total_indexed_pages"] = 3
         with self.assertRaises(demo.CheckFailed):
             demo.check_stats(self.stats, self.doc)
+
+    def test_mismatched_search_echo(self):
+        self.search["question"] = "stale"
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_search(self.search, self.doc)
