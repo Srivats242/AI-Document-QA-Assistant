@@ -353,3 +353,11 @@ class Verification(unittest.TestCase):
         with self.assertRaises(demo.CheckFailed):
             demo.verify(FRONT, API, 30, "answer", self.passed, self.respond)
         self.assertEqual(self.passed, ["frontend", "health", "read_only"])
+
+    def test_cli_redacts_transport_errors(self):
+        output = StringIO()
+        with patch.object(demo, "verify", side_effect=TimeoutError("hidden secret")), redirect_stdout(output):
+            status = demo.main(["--frontend", FRONT, "--api", API, "--revision", REV])
+        self.assertEqual(status, 1)
+        self.assertNotIn("hidden secret", output.getvalue())
+        self.assertFalse(json.loads(output.getvalue())["ok"])
