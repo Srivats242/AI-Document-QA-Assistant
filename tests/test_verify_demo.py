@@ -284,3 +284,7 @@ class Verification(unittest.TestCase):
     def test_short_revision(self):
         with self.assertRaises(demo.CheckFailed):
             demo.receipt("123", FRONT, API, "basic", [], None)
+
+    def test_same_host_configuration(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.verify(FRONT, FRONT, 10, "basic", self.passed)
