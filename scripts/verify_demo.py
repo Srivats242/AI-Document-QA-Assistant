@@ -62,3 +62,9 @@ def decode(headers, body, frontend):
         raise CheckFailed("Invalid JSON") from None
     require(isinstance(result, dict), "Expected a JSON object")
     return result
+
+
+def check_frontend(headers, body):
+    require(headers.get_content_type() == "text/html", "Expected frontend HTML")
+    require(b"Document Q&amp;A Assistant" in body or b"Document Q&A Assistant" in body,
+            "Application title missing")
