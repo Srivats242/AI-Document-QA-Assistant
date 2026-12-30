@@ -14,6 +14,16 @@ A full-stack **retrieval-augmented generation (RAG)** application that turns PDF
 
 **Python · FastAPI · Next.js · TypeScript · ChromaDB · Sentence Transformers · GroqCloud · PyMuPDF · Tesseract**
 
+## Try a scan in under a minute
+
+[Download the one-page sample scan](docs/screenshots/Observatory.pdf). Choose the PDF in the live app. The OCR status should report one processed page. Ask **Where is the observatory located?** The browser run below returned **Cedar Park**. Follow citation **[1]** to read the supporting sentence on page 1. Try **When does the night tour start?** in search to locate **7 PM**.
+
+| PDF import and OCR | Generated answer and evidence |
+| --- | --- |
+| ![OCR processed the image-only Observatory PDF](docs/screenshots/upload.png) | ![Cedar Park answer with its page-one source](docs/screenshots/answer.png) |
+
+These screenshots come from a local production build of the browser edition. The same scan and answer were verified in Chrome Incognito on the public site.
+
 ## Highlights
 
 - Upload, index, search and delete PDFs from an interactive dashboard.
@@ -24,6 +34,26 @@ A full-stack **retrieval-augmented generation (RAG)** application that turns PDF
 - Evaluate retrieval and generation separately with reproducible benchmarks and checkpointed answer runs.
 
 ## Architecture
+
+### Browser edition
+
+~~~mermaid
+flowchart LR
+    A[PDF.js] --> B{Enough text?}
+    B -->|No or forced OCR| C[Tesseract]
+    C --> D[Page passages in memory]
+    B -->|Yes| D
+    D --> E[MiniLM similarity search]
+    Q[Question] --> E
+    E --> F{Evidence above threshold?}
+    F -->|No| G[Insufficient evidence]
+    F -->|Yes| H[FLAN-T5 Small]
+    H --> I[Draft with page links]
+~~~
+
+The browser keeps up to two passages with cosine similarity of at least 0.28 and within 0.06 of the best match. If none qualify, it skips generation. The source links identify context, so a plausible answer can still be incorrect. OCR mistakes and short questions can also affect retrieval. Verify names and numbers in the original PDF.
+
+### Server edition
 
 ```mermaid
 flowchart TD
