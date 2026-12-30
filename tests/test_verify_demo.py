@@ -166,3 +166,8 @@ class Verification(unittest.TestCase):
         self.doc["total_chunks"] = 1
         with self.assertRaises(demo.CheckFailed):
             demo.check_inventory(self.inventory)
+
+    def test_total_documents_drift(self):
+        self.stats["total_documents"] = 2
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_stats(self.stats, self.doc)
