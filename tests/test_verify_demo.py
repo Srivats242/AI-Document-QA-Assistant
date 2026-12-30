@@ -361,3 +361,9 @@ class Verification(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertNotIn("hidden secret", output.getvalue())
         self.assertFalse(json.loads(output.getvalue())["ok"])
+
+    def test_cli_refuses_invalid_destinations_before_network_io(self):
+        with patch.object(demo, "verify") as request, redirect_stderr(StringIO()):
+            status = demo.main(["--frontend", FRONT, "--api", "http://bad.org", "--revision", REV])
+        self.assertEqual(status, 2)
+        request.assert_not_called()
