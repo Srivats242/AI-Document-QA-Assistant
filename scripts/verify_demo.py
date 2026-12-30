@@ -98,3 +98,10 @@ def check_inventory(data):
             positive(doc.get("total_chunks")) and doc["total_chunks"] >= 2,
             "Incomplete sample index")
     return doc
+
+
+def check_stats(data, doc):
+    expected = {"total_documents": 1, "total_indexed_pages": 2,
+                "total_chunks": doc["total_chunks"]}
+    for key, count in expected.items():
+        require(positive(data.get(key)) and data[key] == count, "Statistics mismatch")
