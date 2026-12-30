@@ -27,3 +27,6 @@ uploads/
 # Local coverage output
 .coverage
 htmlcov/
+
+# Local verification reports
+/verification-reports/

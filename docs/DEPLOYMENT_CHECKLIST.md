@@ -45,6 +45,9 @@ production Compose file, not the development stack.
 - [ ] Confirm a normal restart preserves the indexed sample.
 - [ ] Review logs for unexpected failures; redact secrets and sensitive text.
 
+For the built-in sample, [run the verification CLI](VERIFY_DEMO.md) and
+keep the receipt with the release record. A basic check uses no generation quota.
+
 ## After deployment
 
 - [ ] Record timestamp, commit SHA, public URLs and verification results.

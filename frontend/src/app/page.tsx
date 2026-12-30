@@ -341,6 +341,9 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
+      <a href="#question" className="sr-only focus:not-sr-only focus:block focus:p-3 focus:text-blue-700">
+        Skip to document search
+      </a>
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
           <div>
@@ -518,8 +521,24 @@ export default function Home() {
                 Your question
               </label>
 
+              {documents.some(doc => doc.filename === "Fictional_Library_Service_Guide.pdf") && (
+                <div className="flex flex-wrap gap-2">
+                  {["How long can members borrow books?", "When is the library open?", "How much does printing cost?"].map(example => (
+                    <button key={example} type="button" disabled={searching}
+                      className="rounded-full border border-blue-200 px-3 py-2 text-sm text-blue-800 hover:bg-blue-50"
+                      onClick={() => {
+                        setSearchQuestion(example);
+                        setSearchError(null);
+                        setHasSearched(false);
+                        setSearchResults([]);
+                        window.document.getElementById("question")?.focus();
+                      }}>{example}</button>
+                  ))}
+                </div>
+              )}
               <textarea
                 id="question"
+                disabled={searching}
                 rows={4}
                 maxLength={2000}
                 value={searchQuestion}
@@ -675,7 +694,7 @@ export default function Home() {
                 {searchResults.length === 0 ? (
                   <p className="text-sm text-slate-500">
                     No passages were returned by the search.
-                    Try another question or upload additional PDFs.
+                    {canEdit ? "Try another question or upload additional PDFs." : "Try other words from the public document."}
                   </p>
                 ) : visibleResults.length === 0 ? (
                   <p className="text-sm text-slate-500">

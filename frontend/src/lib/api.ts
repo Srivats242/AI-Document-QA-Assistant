@@ -155,8 +155,10 @@ export async function searchAllDocuments(
       .json()
       .catch(() => null);
 
+    if (response.status === 429) throw new Error("Search limit reached. Try again later.");
+    if (response.status === 404) throw new Error("No indexed passages found.");
     throw new Error(
-      errorData?.detail ??
+      (typeof errorData?.detail === "string" ? errorData.detail : null) ??
         `Search failed: ${response.status}`
     );
   }
@@ -178,11 +180,13 @@ export type AskResponse = {
 
 export async function askQuestion(
   question: string,
-  limit: number = 10
+  limit: number = 10,
+  signal?: AbortSignal
 ): Promise<AskResponse> {
   const response = await fetch(
     `${API_BASE_URL}/ask`,
     {
+      signal: signal ?? AbortSignal.timeout(90000),
       method: "POST",
       headers: {
         "Content-Type": "application/json",

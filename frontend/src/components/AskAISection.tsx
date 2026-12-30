@@ -86,6 +86,7 @@ function createCitationPlugin(validCitations: Set<string>) {
 }
 
 export default function AskAISection() {
+  const request = useRef<AbortController | null>(null);
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<AskResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -106,7 +107,7 @@ export default function AskAISection() {
     if (sourceElement) {
       sourceElement.focus({ preventScroll: true });
       sourceElement.scrollIntoView({
-        behavior: "smooth",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
         block: "center",
       });
     }
@@ -121,6 +122,8 @@ export default function AskAISection() {
       return;
     }
 
+    const controller = new AbortController();
+    request.current = controller;
     setLoading(true);
     setError(null);
     setResult(null);
@@ -128,17 +131,36 @@ export default function AskAISection() {
     sourceRefs.current = {};
 
     try {
-      const response = await askQuestion(trimmedQuestion);
+      const response = await askQuestion(trimmedQuestion, 10,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(90000)]));
       setResult(response);
     } catch (err) {
+      if (controller.signal.aborted) return;
+      if (err instanceof Error && err.name === "TimeoutError") {
+        setError("The answer took longer than 90 seconds. Try a shorter question.");
+        return;
+      }
       setError(
         err instanceof Error
           ? err.message
           : "Unable to generate an AI answer."
       );
     } finally {
+      request.current = null;
       setLoading(false);
     }
+  }
+
+  function downloadAnswer(answer: AskResponse) {
+    const references = answer.sources.map(source =>
+      [source.citation + " " + source.filename + " · Page " + source.page_number, source.text].join("\n")
+    );
+    const text = [answer.question, answer.answer, ...references].join("\n\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    link.download = "answer-with-sources.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
   const validCitations = new Set(
@@ -170,14 +192,24 @@ export default function AskAISection() {
 
         <textarea
           id="ai-question"
+          aria-describedby="question-help"
+          onKeyDown={event => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
           rows={3}
           maxLength={2000}
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder="What would you like to know about your documents?"
-          className="w-full resize-none rounded-lg border border-slate-300 p-3 text-sm focus:border-blue-500 focus:outline-none"
+          className="w-full resize-none rounded-lg border border-slate-300 p-3 text-sm focus:border-blue-500 focus:outline-blue-600"
         />
 
+        <p id="question-help" className="text-xs text-slate-600">
+          {2000 - question.length} characters left · Ctrl or Command + Enter to ask
+        </p>
         <button
           type="submit"
           disabled={loading || !question.trim()}
@@ -185,6 +217,19 @@ export default function AskAISection() {
         >
           {loading ? "Generating Answer..." : "Ask AI"}
         </button>
+        {!loading && (question || result || error) && (
+          <button type="button" className="ml-3 text-sm underline" onClick={() => {
+            setResult(null);
+            setQuestion("");
+            setError(null);
+            setSelectedCitation(null);
+            document.getElementById("ai-question")?.focus();
+          }}>Clear answer</button>
+        )}
+        {loading && (
+          <button type="button" className="ml-3 text-sm underline"
+            onClick={() => request.current?.abort()}>Stop waiting</button>
+        )}
       </form>
 
       {loading && (
@@ -204,7 +249,10 @@ export default function AskAISection() {
           <div className="rounded-lg border border-blue-100 bg-blue-50 p-5">
             <h4 className="font-semibold text-slate-800">
               AI-Generated Answer
+              <button type="button" className="ml-3 text-sm font-normal text-blue-700 underline"
+                onClick={() => downloadAnswer(result)}>Save with sources</button>
             </h4>
+            <p className="mt-2 break-words text-sm font-medium">{result.question}</p>
 
             <div className="mt-3 text-sm text-slate-700">
               <ReactMarkdown
@@ -317,18 +365,18 @@ export default function AskAISection() {
                     sourceRefs.current[source.citation] = element;
                   }}
                   tabIndex={-1}
-                  className={`rounded-lg border p-4 transition-colors duration-300 focus:outline-none ${
+                  className={`rounded-lg border p-4 transition-colors duration-300 focus:outline-blue-600 ${
                     selectedCitation === source.citation
                       ? "border-blue-400 bg-blue-50 ring-2 ring-blue-200"
                       : "border-slate-200 bg-white"
                   }`}
                 >
-                  <p className="text-sm font-medium text-slate-800">
+                  <p className="break-words text-sm font-medium text-slate-800">
                     {source.citation} {source.filename}
                     {" — "}Page {source.page_number}
                   </p>
 
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">
                     {source.text}
                   </p>
                 </div>

@@ -197,3 +197,15 @@ docs/                     Demo and testing documentation
 ## Demo and deployment
 
 The application runs locally. A public hosted demo has not yet been verified. See the [demo walkthrough and deployment checklist](docs/DEMO.md) for screenshot capture and safe hosting requirements.
+
+## Verifying a release
+
+Use the [public verification guide](docs/VERIFY_DEMO.md) to record a deployment
+check against the built-in Maple Library sample. Run the offline contracts with
+**python -m unittest discover -s tests -p test_verify_demo.py** from the repository root.
+
+With that sample indexed, choose an example search or type your own. In Ask AI,
+press Ctrl or Command + Enter to request an answer. Select a citation to inspect
+the source. **Save with sources** downloads a local text file with the question,
+answer and retrieved passages. Treat the download as sensitive if the indexed
+PDFs are private. **Stop waiting** ends the browser request and may still use quota.
