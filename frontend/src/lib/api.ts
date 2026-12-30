@@ -155,8 +155,10 @@ export async function searchAllDocuments(
       .json()
       .catch(() => null);
 
+    if (response.status === 429) throw new Error("Search limit reached. Try again later.");
+    if (response.status === 404) throw new Error("No indexed passages found.");
     throw new Error(
-      errorData?.detail ??
+      (typeof errorData?.detail === "string" ? errorData.detail : null) ??
         `Search failed: ${response.status}`
     );
   }
