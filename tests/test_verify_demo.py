@@ -77,3 +77,7 @@ class Verification(unittest.TestCase):
 
     def test_valid_hyphenated_host(self):
         self.assertEqual(demo.origin("https://qa-2.example.org"), "https://qa-2.example.org")
+
+    def test_redirect_refusal(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.NoRedirect().redirect_request(None, None, 302, "", {}, "https://other.org")
