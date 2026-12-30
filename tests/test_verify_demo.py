@@ -342,3 +342,8 @@ class Verification(unittest.TestCase):
             demo.verify(FRONT, API, 30, "basic", self.passed, request)
             self.assertEqual(request.call_count, 5)
             self.assertTrue(all(len(call.args) < 4 or call.args[3] is None for call in request.call_args_list))
+
+    def test_retrieval_without_generation(self):
+        demo.verify(FRONT, API, 30, "search", self.passed, self.respond)
+        self.assertEqual(self.passed[-1], "search")
+        self.assertNotIn("answer", self.passed)
