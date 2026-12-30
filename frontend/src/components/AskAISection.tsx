@@ -151,6 +151,18 @@ export default function AskAISection() {
     }
   }
 
+  function downloadAnswer(answer: AskResponse) {
+    const references = answer.sources.map(source =>
+      [source.citation + " " + source.filename + " · Page " + source.page_number, source.text].join("\n")
+    );
+    const text = [answer.question, answer.answer, ...references].join("\n\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    link.download = "answer-with-sources.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
   const validCitations = new Set(
     result?.sources.map((source) => source.citation) ?? []
   );
@@ -237,6 +249,8 @@ export default function AskAISection() {
           <div className="rounded-lg border border-blue-100 bg-blue-50 p-5">
             <h4 className="font-semibold text-slate-800">
               AI-Generated Answer
+              <button type="button" className="ml-3 text-sm font-normal text-blue-700 underline"
+                onClick={() => downloadAnswer(result)}>Save with sources</button>
             </h4>
             <p className="mt-2 break-words text-sm font-medium">{result.question}</p>
 
