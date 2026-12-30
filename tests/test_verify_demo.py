@@ -265,3 +265,8 @@ class Verification(unittest.TestCase):
         self.source["citation"] = "[2]"
         with self.assertRaises(demo.CheckFailed):
             demo.check_answer(self.answer, self.doc)
+
+    def test_stale_answer(self):
+        self.answer["question"] = "another request"
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_answer(self.answer, self.doc)
