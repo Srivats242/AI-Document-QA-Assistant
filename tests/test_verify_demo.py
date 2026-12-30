@@ -34,3 +34,7 @@ class Verification(unittest.TestCase):
 
     def test_sample_answer(self):
         demo.check_answer(self.answer, self.doc)
+
+    def test_unencrypted_endpoint(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.origin('http://demo.example.org')
