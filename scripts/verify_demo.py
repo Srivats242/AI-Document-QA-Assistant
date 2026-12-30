@@ -76,3 +76,25 @@ def check_health(data):
 
 def check_permissions(data):
     require(data.get("read_only_demo") is True, "Public demo is not read-only")
+
+
+SAMPLE = "Fictional_Library_Service_Guide.pdf"
+
+
+def positive(value):
+    return type(value) is int and value > 0
+
+
+def check_inventory(data):
+    docs = data.get("documents")
+    require(positive(data.get("count")) and data["count"] == 1 and
+            isinstance(docs, list) and len(docs) == 1 and isinstance(docs[0], dict),
+            "Expected exactly one public sample")
+    doc = docs[0]
+    require(doc.get("filename") == SAMPLE, "Unexpected public document")
+    require(isinstance(doc.get("document_id"), str) and doc["document_id"].strip(),
+            "Missing sample identifier")
+    require(type(doc.get("indexed_pages")) is int and doc["indexed_pages"] == 2 and
+            positive(doc.get("total_chunks")) and doc["total_chunks"] >= 2,
+            "Incomplete sample index")
+    return doc
