@@ -270,3 +270,9 @@ class Verification(unittest.TestCase):
         self.answer["question"] = "another request"
         with self.assertRaises(demo.CheckFailed):
             demo.check_answer(self.answer, self.doc)
+
+    def test_citation_to_irrelevant_page(self):
+        self.answer["sources"].append(dict(self.source, page_number=2, citation="[2]", text="Wi-Fi"))
+        self.answer.update(total_sources=2, answer="8 books for 21 days [2]")
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_answer(self.answer, self.doc)
