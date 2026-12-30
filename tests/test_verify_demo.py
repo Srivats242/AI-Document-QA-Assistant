@@ -336,3 +336,9 @@ class Verification(unittest.TestCase):
         demo.verify(FRONT, API, 30, "answer", self.passed, self.respond)
         self.assertEqual(self.passed, ["frontend", "health", "read_only", "inventory",
                                        "statistics", "search", "answer"])
+
+    def test_default_checks_do_not_spend_inference_quota(self):
+        with patch.object(self, "respond", wraps=self.respond) as request:
+            demo.verify(FRONT, API, 30, "basic", self.passed, request)
+            self.assertEqual(request.call_count, 5)
+            self.assertTrue(all(len(call.args) < 4 or call.args[3] is None for call in request.call_args_list))
