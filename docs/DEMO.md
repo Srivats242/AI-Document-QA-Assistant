@@ -1,6 +1,10 @@
 # Demo walkthrough
 
-[Open the public sample](https://srivats242.github.io/AI-Document-QA-Assistant/) and ask how much color printing costs. Follow the citation to page 2. The sample uses browser embeddings and extractive answers. Questions stay in the tab.
+[Open the browser app](https://srivats242.github.io/AI-Document-QA-Assistant/) and ask how much color printing costs. Follow the citation to page 2. MiniLM ranks passages and FLAN-T5 Small generates a short answer. Citations point to context provided to the model. Check the source before relying on a draft.
+
+Choose a PDF with English text or scanned pages. Watch the page counter, confirm the document name in the library and ask about a specific fact. Check the answer against the cited page, then save the answer with sources. Try reselecting the same file to verify duplicate detection. Removing the file clears its passages. Reloading restores the sample.
+
+PDF content and questions stay in the tab. Model files are downloaded on demand from this site. For large or complex documents use the backend edition.
 
 The Pages workflow builds on pull requests and publishes from `main`. To reproduce the artifact from the repository root in a POSIX shell with Node 22 and Python 3 installed, run
 

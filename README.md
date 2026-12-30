@@ -1,10 +1,12 @@
 # AI Document Q&A Assistant
 
-**[Try the live Q&A demo](https://srivats242.github.io/AI-Document-QA-Assistant/)**
+**[Open Document Q&A](https://srivats242.github.io/AI-Document-QA-Assistant/)** · No sign-in or API key required
 
-Ask **How many books may members borrow and for how long?** Then select the citation to check the source. MiniLM runs in your browser and quotes matching passages from a fictional library guide. The first query downloads about 45 MB of model and runtime files.
+Try **How much does color printing cost?** with the library guide, then follow the page citation. Or choose your own PDF. The first file replaces the sample. English OCR runs automatically on scanned pages, and you can force it on every page for mixed documents.
 
-The demo needs no account or API key. For PDF uploads, OCR, reranking and generated answers, run the full application below.
+The live app runs PDF.js, Tesseract, MiniLM search and FLAN-T5 Small generation in your browser. Refreshing clears the library. Use a current desktop browser and allow about 140 MB for the first AI question, plus OCR files for scans. Files can be up to 10 MB and 30 pages each, with a combined 300-passage limit. Check generated answers against the sources.
+
+The separate server edition below uses persistent storage, cross-encoder reranking and GroqCloud.
 
 A full-stack **retrieval-augmented generation (RAG)** application that turns PDF documents into a searchable knowledge base and produces natural-language answers with clickable, page-level citations.
 
@@ -202,7 +204,7 @@ docs/                     Demo and testing documentation
 
 ## Demo and deployment
 
-GitHub Pages hosts the read-only sample. See the [demo walkthrough](docs/DEMO.md) for build instructions and the separate FastAPI deployment checklist.
+GitHub Pages hosts the browser edition. See the [demo walkthrough](docs/DEMO.md) for build instructions and the separate FastAPI deployment checklist.
 
 ## Verifying a release
 
