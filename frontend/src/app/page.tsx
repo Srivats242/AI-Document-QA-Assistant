@@ -7,6 +7,7 @@ import {
   type SubmitEvent,
 } from "react";
 import {
+  browserDemo,
   fetchDemoCapabilities,
   fetchDocumentStats,
   fetchDocuments,
@@ -82,7 +83,7 @@ export default function Home() {
   const [hasSearched, setHasSearched] =
     useState(false);
 
-  const [maxDistance, setMaxDistance] = useState(0.60);
+  const [maxDistance, setMaxDistance] = useState(browserDemo ? 0.75 : 0.60);
 
   const [resultLimit, setResultLimit] = useState(5);
 
@@ -363,10 +364,17 @@ export default function Home() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-8 px-6 py-10">
+          {browserDemo && (
+            <nav className="flex flex-wrap gap-4 text-sm font-semibold text-blue-700">
+              <a href="#ai-question" className="underline">Ask a question</a>
+              <a href="#question" className="underline">Search passages</a>
+              <a href="https://github.com/Srivats242/AI-Document-QA-Assistant" className="underline">Run the full app</a>
+            </nav>
+          )}
         {/* Dashboard heading */}
         <section>
           <h2 className="text-2xl font-bold">
-            Dashboard
+            {browserDemo ? "Explore the Maple Library guide" : "Dashboard"}
           </h2>
 
           <p className="mt-2 text-slate-600">
@@ -404,7 +412,7 @@ export default function Home() {
         ) : (
           <p className="text-xs text-slate-500">
             {stats
-              ? "Statistics loaded from your FastAPI backend."
+              ? (browserDemo ? "Seven passages from the two-page sample guide." : "Statistics loaded from your FastAPI backend.")
               : "Loading document statistics..."}
           </p>
         )}
@@ -495,7 +503,9 @@ export default function Home() {
               </p>
               {readOnlyDemo === true && (
                 <p className="mt-4 text-sm text-slate-600">
-                  AI answers are limited to one request per minute and 20 per rolling day across all visitors.
+                  {browserDemo
+                    ? "Search and answers run in this tab. The first query downloads about 45 MB of model files."
+                    : "AI answers are limited to one request per minute and 20 per rolling day across all visitors."}
                 </p>
               )}
             </section>
