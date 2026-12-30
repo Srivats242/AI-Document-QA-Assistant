@@ -19,7 +19,7 @@ Serve `frontend/out/` at `/AI-Document-QA-Assistant/` over HTTPS or localhost. P
 
 Use the real local application and a public, non-sensitive PDF so screenshots can be published without exposing personal files or API credentials.
 
-## Capture actual screenshots
+## Optional NIST walkthrough for the server edition
 
 1. Start the backend and frontend using the root README.
 2. Download [NIST AI RMF 1.0](https://nvlpubs.nist.gov/nistpubs/AI/NIST.AI.100-1.pdf).
@@ -30,7 +30,7 @@ Use the real local application and a public, non-sensitive PDF so screenshots ca
 
 Expected answer: GOVERN, MAP, MEASURE and MANAGE. Citation labels can vary by search result order. If the actual response differs, retain the actual output and investigate rather than editing the screenshot.
 
-Once the files exist, embed them in the root README with relative Markdown image paths. Do not publish fabricated or mock screenshots as live results.
+The root README shows the separately tested browser edition with a synthetic scan.
 
 ## Unsupported-question demonstration
 
