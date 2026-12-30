@@ -191,3 +191,8 @@ class Verification(unittest.TestCase):
         self.search["total_matches"] = 2
         with self.assertRaises(demo.CheckFailed):
             demo.check_search(self.search, self.doc)
+
+    def test_foreign_source(self):
+        self.source["document_id"] = 'other'
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_search(self.search, self.doc)
