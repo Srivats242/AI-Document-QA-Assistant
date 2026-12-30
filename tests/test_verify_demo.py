@@ -288,3 +288,7 @@ class Verification(unittest.TestCase):
     def test_same_host_configuration(self):
         with self.assertRaises(demo.CheckFailed):
             demo.verify(FRONT, FRONT, 10, "basic", self.passed)
+
+    def test_unbounded_socket_timeout(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.verify(FRONT, API, 0, "basic", self.passed)
