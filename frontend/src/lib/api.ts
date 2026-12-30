@@ -178,11 +178,13 @@ export type AskResponse = {
 
 export async function askQuestion(
   question: string,
-  limit: number = 10
+  limit: number = 10,
+  signal?: AbortSignal
 ): Promise<AskResponse> {
   const response = await fetch(
     `${API_BASE_URL}/ask`,
     {
+      signal: signal ?? AbortSignal.timeout(90000),
       method: "POST",
       headers: {
         "Content-Type": "application/json",
