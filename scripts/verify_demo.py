@@ -50,3 +50,15 @@ def fetch(url, frontend, timeout, payload=None):
         data = response.read(MAX_BODY + 1)
         require(len(data) <= MAX_BODY, "Response exceeds size limit")
         return response.headers, data
+
+
+def decode(headers, body, frontend):
+    require(headers.get("Access-Control-Allow-Origin") == frontend,
+            "Unexpected CORS origin")
+    require(headers.get_content_type() == "application/json", "Expected JSON")
+    try:
+        result = json.loads(body.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise CheckFailed("Invalid JSON") from None
+    require(isinstance(result, dict), "Expected a JSON object")
+    return result
