@@ -276,3 +276,7 @@ class Verification(unittest.TestCase):
         self.answer.update(total_sources=2, answer="8 books for 21 days [2]")
         with self.assertRaises(demo.CheckFailed):
             demo.check_answer(self.answer, self.doc)
+
+    def test_formatted_and_spelled_out_terms(self):
+        self.answer["answer"] = "**Eight books** for twenty-one days [1]"
+        demo.check_answer(self.answer, self.doc)
