@@ -86,3 +86,8 @@ class Verification(unittest.TestCase):
         self.headers.replace_header("Access-Control-Allow-Origin", "*")
         with self.assertRaises(demo.CheckFailed):
             demo.decode(self.headers, b"{}", FRONT)
+
+    def test_missing_origin_header(self):
+        del self.headers["Access-Control-Allow-Origin"]
+        with self.assertRaises(demo.CheckFailed):
+            demo.decode(self.headers, b"{}", FRONT)
