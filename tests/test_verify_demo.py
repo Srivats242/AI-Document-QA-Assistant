@@ -116,3 +116,7 @@ class Verification(unittest.TestCase):
         self.headers.replace_header("Content-Type", "text/html")
         with self.assertRaises(demo.CheckFailed):
             demo.check_frontend(self.headers, b"<html>Welcome</html>")
+
+    def test_degraded_health(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_health({"status": "starting"})
