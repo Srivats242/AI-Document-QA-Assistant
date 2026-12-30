@@ -186,3 +186,8 @@ class Verification(unittest.TestCase):
         self.search["question"] = "stale"
         with self.assertRaises(demo.CheckFailed):
             demo.check_search(self.search, self.doc)
+
+    def test_inconsistent_match_count(self):
+        self.search["total_matches"] = 2
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_search(self.search, self.doc)
