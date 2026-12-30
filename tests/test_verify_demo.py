@@ -196,3 +196,8 @@ class Verification(unittest.TestCase):
         self.source["document_id"] = 'other'
         with self.assertRaises(demo.CheckFailed):
             demo.check_search(self.search, self.doc)
+
+    def test_incorrect_attribution(self):
+        self.source["filename"] = 'other.pdf'
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_search(self.search, self.doc)
