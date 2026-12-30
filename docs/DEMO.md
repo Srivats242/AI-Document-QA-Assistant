@@ -1,5 +1,18 @@
 # Demo walkthrough
 
+[Open the public sample](https://srivats242.github.io/AI-Document-QA-Assistant/) and ask how much color printing costs. Follow the citation to page 2. The sample uses browser embeddings and extractive answers. Questions stay in the tab.
+
+The Pages workflow builds on pull requests and publishes from `main`. To reproduce the artifact from the repository root in a POSIX shell with Node 22 and Python 3 installed, run
+
+```sh
+(cd frontend && npm ci && PAGES_BUILD=1 npm run build)
+python3 scripts/package_demo.py
+```
+
+Serve `frontend/out/` at `/AI-Document-QA-Assistant/` over HTTPS or localhost. Packaging verifies checksums for the pinned model and runtime. Keep the model files and license notices with the export.
+
+## Full local application
+
 Use the real local application and a public, non-sensitive PDF so screenshots can be published without exposing personal files or API credentials.
 
 ## Capture actual screenshots
@@ -19,9 +32,9 @@ Once the files exist, embed them in the root README with relative Markdown image
 
 With only the NIST PDF indexed, ask an unrelated question, e.g. "What is the capital of Mars?" Expected behavior: an insufficient-evidence response, without an invented source. If retrieval returns no passages at all, the API returns 404. The prompt encourages abstention but it is not guaranteed.
 
-## Public hosting checklist
+## Hosting the full application
 
-A public demo is feasible in principle, but requires a hosting account and deployment configuration. The repository currently defaults to local development.
+The steps below apply only to a separate deployment with a Python backend.
 
 - Deploy the Next.js frontend with `NEXT_PUBLIC_API_URL` pointed at the HTTPS backend.
 - Deploy FastAPI on a Python host with enough RAM for embedding and reranking models, persistent disk for ChromaDB, and Tesseract if OCR is offered.
@@ -29,4 +42,3 @@ A public demo is feasible in principle, but requires a hosting account and deplo
 - Set Groq credentials privately on the backend host, never in frontend environment variables or source control.
 - Before granting public access, implement authentication or a read-only demo, isolated document storage, upload/rate limits, resource quotas and abuse controls. The current shared upload/delete library is not suitable for anonymous multi-user use.
 - Seed a public sample PDF, verify upload (if enabled), answer generation, citation navigation and unsupported-question behavior, then add verified live URLs to the README.
-- A recorded local walkthrough is an honest alternative until hosted access is ready.

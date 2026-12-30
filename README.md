@@ -1,5 +1,11 @@
 # AI Document Q&A Assistant
 
+**[Try the live Q&A demo](https://srivats242.github.io/AI-Document-QA-Assistant/)**
+
+Ask **How many books may members borrow and for how long?** Then select the citation to check the source. MiniLM runs in your browser and quotes matching passages from a fictional library guide. The first query downloads about 45 MB of model and runtime files.
+
+The demo needs no account or API key. For PDF uploads, OCR, reranking and generated answers, run the full application below.
+
 A full-stack **retrieval-augmented generation (RAG)** application that turns PDF documents into a searchable knowledge base and produces natural-language answers with clickable, page-level citations.
 
 [![Backend Unit Tests](https://github.com/Srivats242/AI-Document-QA-Assistant/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/Srivats242/AI-Document-QA-Assistant/actions/workflows/backend-tests.yml)
@@ -196,7 +202,7 @@ docs/                     Demo and testing documentation
 
 ## Demo and deployment
 
-The application runs locally. A public hosted demo has not yet been verified. See the [demo walkthrough and deployment checklist](docs/DEMO.md) for screenshot capture and safe hosting requirements.
+GitHub Pages hosts the read-only sample. See the [demo walkthrough](docs/DEMO.md) for build instructions and the separate FastAPI deployment checklist.
 
 ## Verifying a release
 
