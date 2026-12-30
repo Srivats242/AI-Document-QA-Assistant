@@ -250,3 +250,8 @@ class Verification(unittest.TestCase):
         self.answer["answer"] = '8 books for 121 days [1]'
         with self.assertRaises(demo.CheckFailed):
             demo.check_answer(self.answer, self.doc)
+
+    def test_wrong_book_limit(self):
+        self.answer["answer"] = '18 books for 21 days [1]'
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_answer(self.answer, self.doc)
