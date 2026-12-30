@@ -292,3 +292,7 @@ class Verification(unittest.TestCase):
     def test_unbounded_socket_timeout(self):
         with self.assertRaises(demo.CheckFailed):
             demo.verify(FRONT, API, 0, "basic", self.passed)
+
+    def test_unsupported_check_mode(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.verify(FRONT, API, 5, "all", self.passed)
