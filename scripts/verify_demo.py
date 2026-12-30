@@ -145,3 +145,32 @@ def check_answer(data, doc):
     cited = set(re.findall(r"\[\d+\]", answer))
     require(cited <= {s["citation"] for s in sources}, "Unknown citation")
     require(any(s["citation"] in cited for s in evidence), "Missing supporting citation")
+
+
+def verify(frontend, api, timeout, mode, passed, request=fetch):
+    origin(frontend)
+    origin(api)
+    require(frontend != api, "Use distinct frontend and API origins")
+    require(mode in ("basic", "search", "answer"), "Invalid verification mode")
+    require(type(timeout) is int and 1 <= timeout <= 120, "Invalid timeout")
+
+    def get(path, payload=None):
+        headers, body = request(api + path, frontend, timeout, payload)
+        return decode(headers, body, frontend)
+
+    check_frontend(*request(frontend + "/", frontend, timeout))
+    passed.append("frontend")
+    check_health(get("/health"))
+    passed.append("health")
+    check_permissions(get("/capabilities"))
+    passed.append("read_only")
+    doc = check_inventory(get("/documents"))
+    passed.append("inventory")
+    check_stats(get("/stats"), doc)
+    passed.append("statistics")
+    if mode != "basic":
+        check_search(get("/search/all", {"question": QUESTION, "limit": 3}), doc)
+        passed.append("search")
+    if mode == "answer":
+        check_answer(get("/ask", {"question": QUESTION, "limit": 2}), doc)
+        passed.append("answer")
