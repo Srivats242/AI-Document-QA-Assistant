@@ -42,3 +42,7 @@ class Verification(unittest.TestCase):
     def test_embedded_credentials(self):
         with self.assertRaises(demo.CheckFailed):
             demo.origin('https://u:p@example.org')
+
+    def test_path_in_origin(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.origin('https://example.org/prefix')
