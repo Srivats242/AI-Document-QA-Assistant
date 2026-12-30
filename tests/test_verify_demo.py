@@ -96,3 +96,7 @@ class Verification(unittest.TestCase):
         self.headers.replace_header("Content-Type", "text/html")
         with self.assertRaises(demo.CheckFailed):
             demo.decode(self.headers, b"{}", FRONT)
+
+    def test_truncated_json(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.decode(self.headers, b"{", FRONT)
