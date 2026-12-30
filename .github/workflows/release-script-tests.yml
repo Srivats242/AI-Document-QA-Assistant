@@ -24,3 +24,5 @@ jobs:
           bash -n scripts/release_common.sh
       - name: Test isolated deployment and rollback transitions
         run: python3 -m unittest discover -s tests -p 'test_release_scripts.py' -v
+      - name: Validate public demo contracts offline
+        run: python3 -m unittest discover -s tests -p 'test_verify_demo.py' -v
