@@ -24,6 +24,8 @@ import AskAISection from "@/components/AskAISection";
 
 export default function Home() {
   const [readOnlyDemo, setReadOnlyDemo] = useState<boolean | null>(null);
+  const [progress, setProgress] = useState("");
+  const [forceOCR, setForceOCR] = useState(false);
   const canEdit = readOnlyDemo === false;
 
   useEffect(() => {
@@ -167,6 +169,9 @@ export default function Home() {
 
     try {
       await deleteDocument(document.document_id);
+      setSearchResults([]);
+      setHasSearched(false);
+      setUploadMessage(null);
 
       // Remove the deleted document from the library.
       setDocuments((previousDocuments) =>
@@ -230,7 +235,10 @@ export default function Home() {
     setUploading(true);
 
     try {
-      const result = await uploadDocument(file);
+      setProgress("Opening PDF…");
+      const result = await uploadDocument(file, setProgress, forceOCR);
+      setSearchResults([]);
+      setHasSearched(false);
 
       // Refresh the document list and statistics.
       try {
@@ -252,7 +260,7 @@ export default function Home() {
           );
         } else {
           setUploadMessage(
-            `"${file.name}" was uploaded and indexed successfully.`
+            `"${file.name}" was indexed successfully.${result.scans ? " OCR processed " + result.scans + " page(s)." : ""}`
           );
         }
       } catch {
@@ -260,9 +268,9 @@ export default function Home() {
           "The PDF was processed, but the dashboard could not refresh. Please reload the page."
         );
       }
-    } catch {
+    } catch (error) {
       setUploadError(
-        "Unable to upload the PDF. Check that FastAPI is running and the file is valid."
+        browserDemo && error instanceof Error ? error.message : "Unable to upload the PDF. Check that FastAPI is running and the file is valid."
       );
     } finally {
       setUploading(false);
@@ -358,7 +366,7 @@ export default function Home() {
           </div>
 
           <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-            {readOnlyDemo === true ? "Read-only demo" : "Dashboard Preview"}
+            {browserDemo ? "Private browser session" : readOnlyDemo === true ? "Read-only demo" : "Dashboard Preview"}
           </span>
         </div>
       </header>
@@ -368,17 +376,17 @@ export default function Home() {
             <nav className="flex flex-wrap gap-4 text-sm font-semibold text-blue-700">
               <a href="#ai-question" className="underline">Ask a question</a>
               <a href="#question" className="underline">Search passages</a>
-              <a href="https://github.com/Srivats242/AI-Document-QA-Assistant" className="underline">Run the full app</a>
+              <a href="https://github.com/Srivats242/AI-Document-QA-Assistant" className="underline">Source code</a>
             </nav>
           )}
         {/* Dashboard heading */}
         <section>
           <h2 className="text-2xl font-bold">
-            {browserDemo ? "Explore the Maple Library guide" : "Dashboard"}
+            {browserDemo ? "Ask questions about your PDFs" : "Dashboard"}
           </h2>
 
           <p className="mt-2 text-slate-600">
-            {canEdit ? "Manage your documents and find relevant information using semantic search." : "Explore the indexed document library using semantic search and AI answers."}
+            {browserDemo ? "Try the library guide or choose a PDF to replace it. Your files and questions stay in this tab. Reloading clears your documents." : canEdit ? "Manage your documents and find relevant information using semantic search." : "Explore the indexed document library using semantic search and AI answers."}
           </p>
         </section>
 
@@ -412,7 +420,7 @@ export default function Home() {
         ) : (
           <p className="text-xs text-slate-500">
             {stats
-              ? (browserDemo ? "Seven passages from the two-page sample guide." : "Statistics loaded from your FastAPI backend.")
+              ? (browserDemo ? "Indexed in this tab." : "Statistics loaded from your FastAPI backend.")
               : "Loading document statistics..."}
           </p>
         )}
@@ -440,9 +448,13 @@ export default function Home() {
               </p>
 
               <p className="mt-2 text-sm text-slate-500">
-                Supports PDF documents up to 10 MB.
+                {browserDemo ? "Up to 10 MB and 30 pages per PDF. English OCR runs automatically on scanned pages." : "Supports PDF documents up to 10 MB."}
               </p>
 
+              {browserDemo && <label className="mt-3 text-sm">
+                <input type="checkbox" checked={forceOCR} disabled={uploading}
+                  onChange={e => setForceOCR(e.target.checked)} /> Run OCR on every page
+              </label>}
               <label
                 htmlFor="pdf-upload"
                 className={`mt-4 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white ${
@@ -451,7 +463,7 @@ export default function Home() {
                     : "cursor-pointer hover:bg-blue-700"
                 }`}
               >
-                {uploading ? "Uploading..." : "Choose PDF"}
+                {uploading ? (browserDemo ? "Processing…" : "Uploading...") : "Choose PDF"}
               </label>
 
               <input
@@ -468,7 +480,7 @@ export default function Home() {
                   role="status"
                   className="mt-4 text-sm text-blue-600"
                 >
-                  Uploading and indexing your document...
+                  {browserDemo ? progress : "Uploading and indexing your document..."}
                 </p>
               )}
 
@@ -726,7 +738,7 @@ export default function Home() {
           </section>
         </div>
         {/* AI Question Answering */}
-        <AskAISection />
+        <AskAISection key={documents.map(d => d.document_id).join(",")} />
         {/* Document Library */}
         <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
