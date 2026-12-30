@@ -141,3 +141,8 @@ class Verification(unittest.TestCase):
         self.inventory["documents"].append(dict(self.doc))
         with self.assertRaises(demo.CheckFailed):
             demo.check_inventory(self.inventory)
+
+    def test_boolean_document_count(self):
+        self.inventory["count"] = True
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_inventory(self.inventory)
