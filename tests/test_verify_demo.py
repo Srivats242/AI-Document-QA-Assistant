@@ -310,3 +310,29 @@ class Verification(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 demo.write_receipt(path, {"ok": True})
             self.assertEqual(json.loads(path.read_text()), {"ok": False})
+
+    def respond(self, url, frontend, timeout, payload=None):
+        self.assertEqual(frontend, FRONT)
+        self.assertEqual(timeout, 30)
+        if url == FRONT + "/":
+            headers = Message()
+            headers["Content-Type"] = "text/html"
+            return headers, b"<title>AI Document Q&amp;A Assistant</title>"
+        self.assertTrue(url.startswith(API + "/"))
+        route = url[len(API):]
+        records = {
+            "/health": {"status": "healthy"},
+            "/capabilities": {"read_only_demo": True},
+            "/documents": self.inventory, "/stats": self.stats,
+            "/search/all": self.search, "/ask": self.answer,
+        }
+        if route in ("/search/all", "/ask"):
+            self.assertEqual(payload["question"], demo.QUESTION)
+        else:
+            self.assertIsNone(payload)
+        return self.headers, json.dumps(records[route]).encode()
+
+    def test_complete_run(self):
+        demo.verify(FRONT, API, 30, "answer", self.passed, self.respond)
+        self.assertEqual(self.passed, ["frontend", "health", "read_only", "inventory",
+                                       "statistics", "search", "answer"])
