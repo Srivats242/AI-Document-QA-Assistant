@@ -280,3 +280,7 @@ class Verification(unittest.TestCase):
     def test_formatted_and_spelled_out_terms(self):
         self.answer["answer"] = "**Eight books** for twenty-one days [1]"
         demo.check_answer(self.answer, self.doc)
+
+    def test_short_revision(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.receipt("123", FRONT, API, "basic", [], None)
