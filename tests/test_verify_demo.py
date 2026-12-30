@@ -128,3 +128,7 @@ class Verification(unittest.TestCase):
     def test_string_permission_flag(self):
         with self.assertRaises(demo.CheckFailed):
             demo.check_permissions({"read_only_demo": "true"})
+
+    def test_missing_capability(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_permissions({})
