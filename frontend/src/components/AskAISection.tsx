@@ -86,6 +86,7 @@ function createCitationPlugin(validCitations: Set<string>) {
 }
 
 export default function AskAISection() {
+  const request = useRef<AbortController | null>(null);
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<AskResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -121,6 +122,8 @@ export default function AskAISection() {
       return;
     }
 
+    const controller = new AbortController();
+    request.current = controller;
     setLoading(true);
     setError(null);
     setResult(null);
@@ -128,15 +131,22 @@ export default function AskAISection() {
     sourceRefs.current = {};
 
     try {
-      const response = await askQuestion(trimmedQuestion);
+      const response = await askQuestion(trimmedQuestion, 10,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(90000)]));
       setResult(response);
     } catch (err) {
+      if (controller.signal.aborted) return;
+      if (err instanceof Error && err.name === "TimeoutError") {
+        setError("The answer took longer than 90 seconds. Try a shorter question.");
+        return;
+      }
       setError(
         err instanceof Error
           ? err.message
           : "Unable to generate an AI answer."
       );
     } finally {
+      request.current = null;
       setLoading(false);
     }
   }
@@ -185,6 +195,10 @@ export default function AskAISection() {
         >
           {loading ? "Generating Answer..." : "Ask AI"}
         </button>
+        {loading && (
+          <button type="button" className="ml-3 text-sm underline"
+            onClick={() => request.current?.abort()}>Stop waiting</button>
+        )}
       </form>
 
       {loading && (
