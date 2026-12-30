@@ -161,3 +161,8 @@ class Verification(unittest.TestCase):
         self.doc["indexed_pages"] = 1
         with self.assertRaises(demo.CheckFailed):
             demo.check_inventory(self.inventory)
+
+    def test_insufficient_chunks(self):
+        self.doc["total_chunks"] = 1
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_inventory(self.inventory)
