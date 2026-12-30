@@ -260,3 +260,8 @@ class Verification(unittest.TestCase):
         self.answer["answer"] = None
         with self.assertRaises(demo.CheckFailed):
             demo.check_answer(self.answer, self.doc)
+
+    def test_source_label_order(self):
+        self.source["citation"] = "[2]"
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_answer(self.answer, self.doc)
