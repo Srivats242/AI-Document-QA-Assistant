@@ -46,3 +46,7 @@ class Verification(unittest.TestCase):
     def test_path_in_origin(self):
         with self.assertRaises(demo.CheckFailed):
             demo.origin('https://example.org/prefix')
+
+    def test_query_in_origin(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.origin('https://example.org?token=a')
