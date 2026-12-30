@@ -151,3 +151,8 @@ class Verification(unittest.TestCase):
         self.doc["filename"] = 'personal.pdf'
         with self.assertRaises(demo.CheckFailed):
             demo.check_inventory(self.inventory)
+
+    def test_missing_document_id(self):
+        self.doc["document_id"] = ' '
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_inventory(self.inventory)
