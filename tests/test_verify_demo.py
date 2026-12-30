@@ -50,3 +50,7 @@ class Verification(unittest.TestCase):
     def test_query_in_origin(self):
         with self.assertRaises(demo.CheckFailed):
             demo.origin('https://example.org?token=a')
+
+    def test_ambiguous_authority(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.origin('https://demo.example.org:8443')
