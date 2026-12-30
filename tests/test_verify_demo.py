@@ -74,3 +74,6 @@ class Verification(unittest.TestCase):
     def test_header_injection(self):
         with self.assertRaises(demo.CheckFailed):
             demo.origin('https://demo.example.org\r\nOrigin: other')
+
+    def test_valid_hyphenated_host(self):
+        self.assertEqual(demo.origin("https://qa-2.example.org"), "https://qa-2.example.org")
