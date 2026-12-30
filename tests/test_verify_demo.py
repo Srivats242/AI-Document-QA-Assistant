@@ -235,3 +235,8 @@ class Verification(unittest.TestCase):
     def test_wrapped_pdf_lines(self):
         self.source["text"] = "8 books\n  for 21 days"
         demo.check_search(self.search, self.doc)
+
+    def test_missing_page_citation(self):
+        self.answer["answer"] = '8 books for 21 days'
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_answer(self.answer, self.doc)
