@@ -255,3 +255,8 @@ class Verification(unittest.TestCase):
         self.answer["answer"] = '18 books for 21 days [1]'
         with self.assertRaises(demo.CheckFailed):
             demo.check_answer(self.answer, self.doc)
+
+    def test_absent_answer(self):
+        self.answer["answer"] = None
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_answer(self.answer, self.doc)
