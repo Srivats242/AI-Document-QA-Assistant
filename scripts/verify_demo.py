@@ -128,3 +128,20 @@ def check_search(data, doc):
     require(data.get("question") == QUESTION, "Unexpected search question")
     require(check_sources(data.get("matches"), data.get("total_matches"), doc),
             "Borrowing policy missing from results")
+
+
+def check_answer(data, doc):
+    require(data.get("question") == QUESTION, "Unexpected answer question")
+    answer = data.get("answer")
+    require(isinstance(answer, str), "Missing answer text")
+    cleaned = answer.lower().replace("*", "")
+    require(re.search(r"\b(?:8|eight)\s+books\b", cleaned) and
+            re.search(r"\b(?:21|twenty[- ]one)\s+days\b", cleaned),
+            "Expected borrowing terms missing")
+    sources = data.get("sources")
+    evidence = check_sources(sources, data.get("total_sources"), doc)
+    for number, source in enumerate(sources, 1):
+        require(source.get("citation") == f"[{number}]", "Invalid citation numbering")
+    cited = set(re.findall(r"\[\d+\]", answer))
+    require(cited <= {s["citation"] for s in sources}, "Unknown citation")
+    require(any(s["citation"] in cited for s in evidence), "Missing supporting citation")
