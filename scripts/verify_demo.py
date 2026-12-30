@@ -174,3 +174,23 @@ def verify(frontend, api, timeout, mode, passed, request=fetch):
     if mode == "answer":
         check_answer(get("/ask", {"question": QUESTION, "limit": 2}), doc)
         passed.append("answer")
+
+
+def receipt(revision, frontend, api, mode, passed, error):
+    require(re.fullmatch(r"[0-9a-f]{40}", revision), "Expected full commit SHA")
+    return {
+        "revision": revision,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "frontend": origin(frontend),
+        "api": origin(api),
+        "mode": mode,
+        "passed": list(passed),
+        "ok": error is None,
+        "failure": error,
+    }
+
+
+def write_receipt(path, report):
+    with path.open("x", encoding="utf-8") as stream:
+        json.dump(report, stream, indent=2)
+        stream.write("\n")
