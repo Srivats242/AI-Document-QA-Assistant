@@ -54,3 +54,7 @@ class Verification(unittest.TestCase):
     def test_ambiguous_authority(self):
         with self.assertRaises(demo.CheckFailed):
             demo.origin('https://demo.example.org:8443')
+
+    def test_empty_dns_label(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.origin('https://demo..org')
