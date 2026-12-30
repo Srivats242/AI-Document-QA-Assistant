@@ -231,3 +231,7 @@ class Verification(unittest.TestCase):
         self.source["text"] = 'Wi-Fi is free'
         with self.assertRaises(demo.CheckFailed):
             demo.check_search(self.search, self.doc)
+
+    def test_wrapped_pdf_lines(self):
+        self.source["text"] = "8 books\n  for 21 days"
+        demo.check_search(self.search, self.doc)
