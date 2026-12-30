@@ -100,3 +100,7 @@ class Verification(unittest.TestCase):
     def test_truncated_json(self):
         with self.assertRaises(demo.CheckFailed):
             demo.decode(self.headers, b"{", FRONT)
+
+    def test_invalid_utf8_body(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.decode(self.headers, b"\xff", FRONT)
