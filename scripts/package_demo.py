@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import io
+import json
 from pathlib import Path
 import tarfile
 from urllib.request import urlopen
@@ -23,10 +24,45 @@ def download(url, digest, local):
         data = (local / url.split("/")[-1]).read_bytes()
     else:
         with urlopen(url, timeout=120) as response:
-            data = response.read(32 * 1024 * 1024)
+            data = response.read(75 * 1024 * 1024)
     if hashlib.sha256(data).hexdigest().upper() != digest:
         raise ValueError("Unexpected asset checksum for " + url)
     return data
+
+
+def web_assets(target, local):
+    model = "https://huggingface.co/Xenova/flan-t5-small/resolve/311454e83bc784267fd7eef5940ee854144abbec/"
+    packages = {
+        "pdfjs-dist": ["build/pdf.min.mjs", "build/pdf.worker.min.mjs", "LICENSE"],
+        "tesseract.js": ["dist/tesseract.min.js", "dist/worker.min.js"],
+        "tesseract.js-core": ["tesseract-core-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js", "LICENSE"],
+        "@tesseract.js-data/eng": ["4.0.0_best_int/eng.traineddata.gz"],
+    }
+    files = json.loads(Path(__file__).with_name("web-assets.json").read_text())
+    for path, digest in files.items():
+        if path.startswith("flan/"):
+            folder = target / path
+            folder.parent.mkdir(exist_ok=True, parents=True)
+            cache = (local / path).parent if local else None
+            folder.write_bytes(download(model + path[5:], digest, cache))
+            continue
+        package = path.rsplit("-", 1)[0]
+        if package == "eng":
+            package = "@tesseract.js-data/eng"
+        url = f"https://registry.npmjs.org/{package}/-/{path}"
+        data = download(url, digest, local)
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+            members = packages[package].copy()
+            if package == "pdfjs-dist":
+                members += [n[8:] for n in archive.getnames()
+                            if n.startswith(("package/wasm/", "package/cmaps/", "package/standard_fonts/"))]
+            for member in members:
+                output = member if "/" in member and member.startswith(("wasm/", "cmaps/", "standard_fonts/")) else Path(member).name
+                if output == "LICENSE":
+                    output += "-" + package
+                out = target / output
+                out.parent.mkdir(exist_ok=True, parents=True)
+                out.write_bytes(archive.extractfile("package/" + member).read())
 
 
 def build(local):
@@ -42,7 +78,10 @@ def build(local):
             (target / Path(name).name).write_bytes(stream.read())
     for name, digest in FILES.items():
         (target / "minilm" / name).write_bytes(download(MODEL + name, digest, local))
+    web_assets(target, local)
     (target / "NOTICE.txt").write_text(
+        "FLAN-T5 small by Google (ONNX conversion by Xenova), Mozilla PDF.js, Tesseract.js, "
+        "Tesseract core and English trained data (Apache-2.0). See bundled licenses.\n"
         "MiniLM model: sentence-transformers/all-MiniLM-L6-v2, ONNX conversion by Xenova "
         "(Apache-2.0). Transformers.js by Hugging Face (Apache-2.0). See LICENSE.\n"
         "ONNX Runtime is provided under the MIT license, Copyright Microsoft Corporation.\n"
@@ -53,4 +92,3 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", type=Path, help="Directory of cached files for offline builds")
     build(parser.parse_args().local)
-
