@@ -62,3 +62,7 @@ class Verification(unittest.TestCase):
     def test_overlong_dns_label(self):
         with self.assertRaises(demo.CheckFailed):
             demo.origin('https://xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.org')
+
+    def test_leading_hyphen(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.origin('https://-test.example.org')
