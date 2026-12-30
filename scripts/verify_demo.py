@@ -28,3 +28,25 @@ def origin(value):
                 for part in labels) and labels[-1].isalpha(),
             "Expected a lowercase hostname without credentials, path or port")
     return value
+
+
+MAX_BODY = 1024 * 1024
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise CheckFailed("Unexpected redirect")
+
+
+def fetch(url, frontend, timeout, payload=None):
+    headers = {"Origin": frontend, "Accept-Encoding": "identity"}
+    body = None
+    if payload is not None:
+        body = json.dumps(payload).encode()
+        headers["Content-Type"] = "application/json"
+    request = Request(url, data=body, headers=headers)
+    with build_opener(NoRedirect).open(request, timeout=timeout) as response:
+        require(response.status == 200, "Expected HTTP 200")
+        data = response.read(MAX_BODY + 1)
+        require(len(data) <= MAX_BODY, "Response exceeds size limit")
+        return response.headers, data
