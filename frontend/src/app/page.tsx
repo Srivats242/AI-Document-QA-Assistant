@@ -691,7 +691,7 @@ export default function Home() {
                 {searchResults.length === 0 ? (
                   <p className="text-sm text-slate-500">
                     No passages were returned by the search.
-                    Try another question or upload additional PDFs.
+                    {canEdit ? "Try another question or upload additional PDFs." : "Try other words from the public document."}
                   </p>
                 ) : visibleResults.length === 0 ? (
                   <p className="text-sm text-slate-500">
