@@ -111,3 +111,8 @@ class Verification(unittest.TestCase):
 
     def test_json_charset_parameter(self):
         self.assertEqual(demo.decode(self.headers, b"{}", FRONT), {})
+
+    def test_generic_landing_page(self):
+        self.headers.replace_header("Content-Type", "text/html")
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_frontend(self.headers, b"<html>Welcome</html>")
