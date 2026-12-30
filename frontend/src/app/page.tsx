@@ -518,8 +518,24 @@ export default function Home() {
                 Your question
               </label>
 
+              {documents.some(doc => doc.filename === "Fictional_Library_Service_Guide.pdf") && (
+                <div className="flex flex-wrap gap-2">
+                  {["How long can members borrow books?", "When is the library open?", "How much does printing cost?"].map(example => (
+                    <button key={example} type="button" disabled={searching}
+                      className="rounded-full border border-blue-200 px-3 py-2 text-sm text-blue-800 hover:bg-blue-50"
+                      onClick={() => {
+                        setSearchQuestion(example);
+                        setSearchError(null);
+                        setHasSearched(false);
+                        setSearchResults([]);
+                        window.document.getElementById("question")?.focus();
+                      }}>{example}</button>
+                  ))}
+                </div>
+              )}
               <textarea
                 id="question"
+                disabled={searching}
                 rows={4}
                 maxLength={2000}
                 value={searchQuestion}
