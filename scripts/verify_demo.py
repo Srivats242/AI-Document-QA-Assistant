@@ -122,3 +122,9 @@ def check_sources(items, count, doc):
                 "Missing evidence text")
     return [s for s in items if s["page_number"] == 1 and
             "8 books for 21 days" in " ".join(s["text"].lower().split())]
+
+
+def check_search(data, doc):
+    require(data.get("question") == QUESTION, "Unexpected search question")
+    require(check_sources(data.get("matches"), data.get("total_matches"), doc),
+            "Borrowing policy missing from results")
