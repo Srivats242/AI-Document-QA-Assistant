@@ -66,3 +66,7 @@ class Verification(unittest.TestCase):
     def test_leading_hyphen(self):
         with self.assertRaises(demo.CheckFailed):
             demo.origin('https://-test.example.org')
+
+    def test_loopback_literal(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.origin('https://127.0.0.1')
