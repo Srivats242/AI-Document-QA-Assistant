@@ -2,6 +2,7 @@
 import { pipeline, env } from "./transformers.min.js";
 
 const base = new URL("./", import.meta.url).href;
+env.allowLocalModels = true;
 env.allowRemoteModels = false;
 env.localModelPath = base;
 env.backends.onnx.wasm.wasmPaths = base;
