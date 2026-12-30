@@ -68,3 +68,11 @@ def check_frontend(headers, body):
     require(headers.get_content_type() == "text/html", "Expected frontend HTML")
     require(b"Document Q&amp;A Assistant" in body or b"Document Q&A Assistant" in body,
             "Application title missing")
+
+
+def check_health(data):
+    require(data.get("status") == "healthy", "API is not healthy")
+
+
+def check_permissions(data):
+    require(data.get("read_only_demo") is True, "Public demo is not read-only")
