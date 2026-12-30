@@ -104,3 +104,7 @@ class Verification(unittest.TestCase):
     def test_invalid_utf8_body(self):
         with self.assertRaises(demo.CheckFailed):
             demo.decode(self.headers, b"\xff", FRONT)
+
+    def test_array_instead_of_api_object(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.decode(self.headers, b"[]", FRONT)
