@@ -240,3 +240,8 @@ class Verification(unittest.TestCase):
         self.answer["answer"] = '8 books for 21 days'
         with self.assertRaises(demo.CheckFailed):
             demo.check_answer(self.answer, self.doc)
+
+    def test_unknown_citation(self):
+        self.answer["answer"] = '8 books for 21 days [1] [7]'
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_answer(self.answer, self.doc)
