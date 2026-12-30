@@ -70,3 +70,7 @@ class Verification(unittest.TestCase):
     def test_loopback_literal(self):
         with self.assertRaises(demo.CheckFailed):
             demo.origin('https://127.0.0.1')
+
+    def test_header_injection(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.origin('https://demo.example.org\r\nOrigin: other')
