@@ -58,3 +58,7 @@ class Verification(unittest.TestCase):
     def test_empty_dns_label(self):
         with self.assertRaises(demo.CheckFailed):
             demo.origin('https://demo..org')
+
+    def test_overlong_dns_label(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.origin('https://xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.org')
