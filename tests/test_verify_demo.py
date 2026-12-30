@@ -221,3 +221,8 @@ class Verification(unittest.TestCase):
         self.source["page_number"] = 2
         with self.assertRaises(demo.CheckFailed):
             demo.check_search(self.search, self.doc)
+
+    def test_blank_passage(self):
+        self.source["text"] = ' '
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_search(self.search, self.doc)
