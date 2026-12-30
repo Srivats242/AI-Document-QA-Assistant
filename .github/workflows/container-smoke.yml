@@ -54,7 +54,7 @@ jobs:
       # Deliberately not a real provider key. No LLM calls in this workflow.
       SMOKE_KEY: smoke-test-no-provider-calls
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build and start local containers
         run: |
