@@ -107,7 +107,7 @@ export default function AskAISection() {
     if (sourceElement) {
       sourceElement.focus({ preventScroll: true });
       sourceElement.scrollIntoView({
-        behavior: "smooth",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
         block: "center",
       });
     }
