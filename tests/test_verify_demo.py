@@ -38,3 +38,7 @@ class Verification(unittest.TestCase):
     def test_unencrypted_endpoint(self):
         with self.assertRaises(demo.CheckFailed):
             demo.origin('http://demo.example.org')
+
+    def test_embedded_credentials(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.origin('https://u:p@example.org')
