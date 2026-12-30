@@ -124,3 +124,7 @@ class Verification(unittest.TestCase):
     def test_write_enabled_demo(self):
         with self.assertRaises(demo.CheckFailed):
             demo.check_permissions({"read_only_demo": False})
+
+    def test_string_permission_flag(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_permissions({"read_only_demo": "true"})
