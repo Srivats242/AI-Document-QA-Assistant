@@ -211,3 +211,8 @@ class Verification(unittest.TestCase):
         self.source["page_number"] = 3
         with self.assertRaises(demo.CheckFailed):
             demo.check_search(self.search, self.doc)
+
+    def test_boolean_page(self):
+        self.source["page_number"] = True
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_search(self.search, self.doc)
