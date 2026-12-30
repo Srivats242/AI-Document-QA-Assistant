@@ -156,3 +156,8 @@ class Verification(unittest.TestCase):
         self.doc["document_id"] = ' '
         with self.assertRaises(demo.CheckFailed):
             demo.check_inventory(self.inventory)
+
+    def test_partial_index(self):
+        self.doc["indexed_pages"] = 1
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_inventory(self.inventory)
