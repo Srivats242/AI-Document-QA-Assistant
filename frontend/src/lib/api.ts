@@ -1,4 +1,4 @@
-import { sampleRecord, sampleSearch, sampleAnswer } from "./sample";
+import { library, indexPDF, removePDF, sampleSearch, sampleAnswer } from "./sample";
 
 export const browserDemo = process.env.NEXT_PUBLIC_SAMPLE_MODE === "true";
 
@@ -10,7 +10,7 @@ const API_BASE_URL = (
 export async function fetchDemoCapabilities(
   signal?: AbortSignal
 ): Promise<boolean> {
-  if (browserDemo) return true;
+  if (browserDemo) return false;
   const response = await fetch(`${API_BASE_URL}/capabilities`, { signal });
   if (!response.ok) {
     throw new Error("Unable to check document editing permissions.");
@@ -43,7 +43,11 @@ export type DocumentsResponse = {
 export async function fetchDocumentStats(
   signal?: AbortSignal
 ): Promise<DocumentStats> {
-  if (browserDemo) return { total_documents: 1, total_chunks: sampleRecord.total_chunks, total_indexed_pages: 2 };
+  if (browserDemo) return {
+    total_documents: library.length,
+    total_chunks: library.reduce((n,d) => n + d.total_chunks, 0),
+    total_indexed_pages: library.reduce((n,d) => n + d.indexed_pages, 0),
+  };
   const response = await fetch(
     `${API_BASE_URL}/stats`,
     { signal }
@@ -61,7 +65,7 @@ export async function fetchDocumentStats(
 export async function fetchDocuments(
   signal?: AbortSignal
 ): Promise<DocumentsResponse> {
-  if (browserDemo) return { count: 1, documents: [sampleRecord] };
+  if (browserDemo) return { count: library.length, documents: [...library] };
   const response = await fetch(
     `${API_BASE_URL}/documents`,
     { signal }
@@ -80,6 +84,7 @@ export async function fetchDocuments(
 export async function deleteDocument(
   documentId: string
 ): Promise<void> {
+  if (browserDemo) return removePDF(documentId);
   const response = await fetch(
     `${API_BASE_URL}/documents/${encodeURIComponent(documentId)}`,
     {
@@ -98,11 +103,13 @@ export async function deleteDocument(
 export type UploadResponse = {
   document_id: string;
   duplicate?: boolean;
+  scans?: number;
 };
 
 export async function uploadDocument(
-  file: File
+  file: File, progress: (msg: string) => void, forceOCR: boolean
 ): Promise<UploadResponse> {
+  if (browserDemo) return indexPDF(file, progress, forceOCR);
   const formData = new FormData();
   formData.append("file", file);
 

@@ -132,7 +132,7 @@ export default function AskAISection() {
 
     try {
       const response = await askQuestion(trimmedQuestion, 10,
-        AbortSignal.any([controller.signal, AbortSignal.timeout(90000)]));
+        AbortSignal.any([controller.signal, AbortSignal.timeout(browserDemo ? 300000 : 90000)]));
       setResult(response);
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -177,7 +177,7 @@ export default function AskAISection() {
 
       <p className="mt-2 text-sm text-slate-500">
         {browserDemo
-          ? "MiniLM finds matching passages in the fictional guide. Answers quote the source directly. Try asking how many books members can borrow."
+          ? "Ask a short factual question. MiniLM finds passages and FLAN-T5 generates a draft. Check it against the cited text. The first question downloads about 140 MB of models and runtime files."
           : "Generate answers using passages from indexed PDFs."}
       </p>
 
@@ -236,7 +236,7 @@ export default function AskAISection() {
 
       {loading && (
         <p role="status" className="mt-4 text-sm text-blue-600">
-          {browserDemo ? "Loading MiniLM and comparing passages in this tab…" : "Searching documents and generating an answer..."}
+          {browserDemo ? "Loading models, finding evidence and generating an answer in this tab…" : "Searching documents and generating an answer..."}
         </p>
       )}
 
@@ -250,7 +250,7 @@ export default function AskAISection() {
         <div className="mt-6 space-y-5">
           <div className="rounded-lg border border-blue-100 bg-blue-50 p-5">
             <h4 className="font-semibold text-slate-800">
-              {browserDemo ? "Answer from the guide" : "AI-Generated Answer"}
+              {browserDemo ? "Generated answer · verify with sources" : "AI-Generated Answer"}
               <button type="button" className="ml-3 text-sm font-normal text-blue-700 underline"
                 onClick={() => downloadAnswer(result)}>Save with sources</button>
             </h4>
@@ -258,6 +258,7 @@ export default function AskAISection() {
 
             <div className="mt-3 text-sm text-slate-700">
               <ReactMarkdown
+                disallowedElements={["img"]}
                 remarkPlugins={[citationPlugin]}
                 components={{
                   p: ({ children }) => (
@@ -338,6 +339,7 @@ export default function AskAISection() {
                       }
                     }
 
+                    if (browserDemo) return <span>{children}</span>;
                     return (
                       <a
                         href={href}

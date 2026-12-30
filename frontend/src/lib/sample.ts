@@ -12,15 +12,71 @@ const passages = [
   { page_number: 2, text: "Wi-Fi access is free for visitors." },
 ];
 export const sampleRecord = { document_id, filename, total_chunks: passages.length, indexed_pages: 2 };
+type Page = { page_number: number; text: string };
+type Passage = Page & { filename: string; document_id: string };
+type Reader = (data: ArrayBuffer, progress: (msg: string) => void, force: boolean) =>
+  Promise<{pages: Page[]; scans: number}>;
+declare global { interface Window { readPrivatePDF?: Reader } }
+
+const base = "/AI-Document-QA-Assistant/demo/";
+export const library = [sampleRecord];
+let entries: Passage[] = passages.map(p => ({ ...p, filename, document_id }));
+let version = 0;
 let worker: Worker | undefined;
 let counter = 0;
 
-function similarities(query: string, signal?: AbortSignal) {
+export function removePDF(id: string) {
+  const index = library.findIndex(d => d.document_id === id);
+  if (index < 0) return;
+  library.splice(index, 1);
+  entries = entries.filter(p => p.document_id !== id);
+  version++;
+}
+
+export async function indexPDF(file: File, progress: (msg: string) => void, force: boolean) {
+  const data = await file.arrayBuffer();
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  const id = Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, "0")).join("");
+  if (library.some(d => d.document_id === id)) return { document_id: id, duplicate: true, scans: 0 };
+  if (!window.readPrivatePDF) {
+    await new Promise<void>((resolve, reject) => {
+      const script = document.createElement("script");
+      script.type = "module";
+      script.src = base + "read-pdf.mjs";
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("PDF reader failed to load. Try a current browser."));
+      document.head.append(script);
+    });
+  }
+  if (!window.readPrivatePDF) throw new Error("PDF reader unavailable. Try the latest Chrome or Edge.");
+  const {pages, scans} = await window.readPrivatePDF(data, progress, force);
+  if (!pages.length) throw new Error("No readable text found. Try a clearer scan.");
+  const chunks: Passage[] = [];
+  for (const page of pages) {
+    const words = page.text.split(/\s+/);
+    for (let i = 0; i < words.length; i += 75) {
+      chunks.push({ document_id: id, filename: file.name, page_number: page.page_number,
+        text: words.slice(i, i + 90).join(" ") });
+      if (i + 90 >= words.length) break;
+    }
+  }
+  if (entries.filter(p => p.document_id !== document_id).length + chunks.length > 300)
+    throw new Error("This tab can hold 300 passages. Remove a PDF or use a smaller file.");
+  removePDF(document_id);
+  entries.push(...chunks);
+  library.push({document_id: id, filename: file.name, indexed_pages: pages.length, total_chunks: chunks.length});
+  version++;
+  return {document_id: id, scans};
+}
+
+function run(input: {query: string; context?: string}, signal?: AbortSignal) {
   signal?.throwIfAborted();
+  if (!entries.length) throw new Error("Choose a PDF first.");
   const id = ++counter;
-  const thread = worker ??= new Worker("/AI-Document-QA-Assistant/demo/semantic.mjs", { type: "module" });
-  return new Promise<number[]>((resolve, reject) => {
-    const timer = setTimeout(fail, 120000);
+  const revision = version;
+  const thread = worker ??= new Worker(base + "semantic.mjs", { type: "module" });
+  return new Promise<{scores: number[]; answer: string}>((resolve, reject) => {
+    const timer = setTimeout(fail, 300000);
     function cleanup() {
       clearTimeout(timer);
       thread.removeEventListener("message", receive);
@@ -31,7 +87,7 @@ function similarities(query: string, signal?: AbortSignal) {
       cleanup();
       if (worker === thread) worker = undefined;
       thread.terminate();
-      reject(new Error("The browser model could not load. Check your connection and retry in a current browser with WebAssembly."));
+      reject(new Error("Model unavailable. Check your connection and memory, then retry in a current browser."));
     }
     function cancel() {
       cleanup();
@@ -41,31 +97,36 @@ function similarities(query: string, signal?: AbortSignal) {
       if (event.data.id !== id) return;
       if (event.data.error) return fail();
       cleanup();
-      resolve(event.data.scores);
+      if (revision !== version) return reject(new Error("Library changed. Please try again."));
+      resolve(event.data);
     }
     thread.addEventListener("message", receive);
     thread.addEventListener("error", fail);
-    signal?.addEventListener("abort", cancel, { once: true });
-    thread.postMessage({ id, query, passages: passages.map(p => p.text) });
+    signal?.addEventListener("abort", cancel);
+    thread.postMessage({ id, ...input, revision, passages: entries.map(p => p.text) });
   });
 }
 
 export async function sampleSearch(question: string, limit: number, signal?: AbortSignal): Promise<SearchResponse> {
-  const scores = await similarities(question, signal);
-  const matches = passages.map((entry, i) => ({
-    ...entry, filename, document_id, distance: 1 - scores[i], relevance_score: scores[i],
+  const {scores} = await run({query: question}, signal);
+  const matches = entries.map((entry, i) => ({
+    ...entry, distance: 1 - scores[i], relevance_score: scores[i],
   })).sort((a, b) => a.distance - b.distance).slice(0, limit);
   return { matches, total_matches: matches.length, question };
 }
 
 export async function sampleAnswer(question: string, signal?: AbortSignal): Promise<AskResponse> {
-  const { matches } = await sampleSearch(question, 2, signal);
-  const sources = matches.filter((m, i) => m.relevance_score >= 0.32 &&
-    (i === 0 || m.relevance_score >= matches[0].relevance_score - 0.07))
-    .map((m, i) => ({ ...m, citation: "[" + (i + 1) + "]" }));
-  const answer = sources.length
-    ? sources.map(s => s.text + " " + s.citation).join("\n\n")
-    : "I couldn’t find strong evidence for that question in the Maple Library guide.";
+  if (question.length > 400) throw new Error("Use a question of 400 characters or fewer.");
+  const {matches} = await sampleSearch(question, 2, signal);
+  const sources = matches.filter((m,i) => m.relevance_score >= 0.28 &&
+    (i === 0 || m.relevance_score >= matches[0].relevance_score - 0.06))
+    .map((m,i) => ({...m, citation: "[" + (i+1) + "]"}));
+  let answer = "I couldn't find enough relevant evidence. Try a more specific question.";
+  if (sources.length) {
+    const context = sources.map(s => s.text.slice(0,600)).join(" ");
+    const generated = await run({query:question, context}, signal);
+    answer = (generated.answer || "No answer generated. Review the source below.") +
+      " " + sources.map(s => s.citation).join(" ");
+  }
   return { answer, question, sources, total_sources: sources.length };
 }
-
