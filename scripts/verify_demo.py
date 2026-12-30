@@ -194,3 +194,40 @@ def write_receipt(path, report):
     with path.open("x", encoding="utf-8") as stream:
         json.dump(report, stream, indent=2)
         stream.write("\n")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--frontend", required=True)
+    parser.add_argument("--api", required=True)
+    parser.add_argument("--revision", required=True)
+    parser.add_argument("--mode", choices=["basic", "search", "answer"], default="basic")
+    parser.add_argument("--timeout", type=int, default=30, help="Socket timeout in seconds")
+    parser.add_argument("--report", type=Path, help="Create a new JSON receipt")
+    args = parser.parse_args(argv)
+    passed = []
+    try:
+        report = receipt(args.revision, args.frontend, args.api, args.mode, [], None)
+    except CheckFailed as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    error = None
+    try:
+        verify(args.frontend, args.api, args.timeout, args.mode, passed)
+    except CheckFailed as exc:
+        error = str(exc)
+    except Exception as exc:
+        error = "Request failed: " + type(exc).__name__
+    report.update(ok=error is None, passed=passed, failure=error)
+    print(json.dumps(report, indent=2))
+    if args.report:
+        try:
+            write_receipt(args.report, report)
+        except OSError:
+            print("Could not create a new verification receipt", file=sys.stderr)
+            return 2
+    return int(error is not None)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
