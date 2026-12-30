@@ -132,3 +132,7 @@ class Verification(unittest.TestCase):
     def test_missing_capability(self):
         with self.assertRaises(demo.CheckFailed):
             demo.check_permissions({})
+
+    def test_empty_library(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_inventory({"count": 0, "documents": []})
