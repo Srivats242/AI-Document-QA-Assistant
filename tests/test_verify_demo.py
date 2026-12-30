@@ -176,3 +176,8 @@ class Verification(unittest.TestCase):
         self.stats["total_chunks"] = 4
         with self.assertRaises(demo.CheckFailed):
             demo.check_stats(self.stats, self.doc)
+
+    def test_total_indexed_pages_drift(self):
+        self.stats["total_indexed_pages"] = 3
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_stats(self.stats, self.doc)
