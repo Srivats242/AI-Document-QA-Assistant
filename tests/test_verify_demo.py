@@ -347,3 +347,9 @@ class Verification(unittest.TestCase):
         demo.verify(FRONT, API, 30, "search", self.passed, self.respond)
         self.assertEqual(self.passed[-1], "search")
         self.assertNotIn("answer", self.passed)
+
+    def test_inventory_failure_stops_before_search(self):
+        self.doc["filename"] = "private"
+        with self.assertRaises(demo.CheckFailed):
+            demo.verify(FRONT, API, 30, "answer", self.passed, self.respond)
+        self.assertEqual(self.passed, ["frontend", "health", "read_only"])
