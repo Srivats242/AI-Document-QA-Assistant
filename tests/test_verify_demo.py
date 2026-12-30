@@ -108,3 +108,6 @@ class Verification(unittest.TestCase):
     def test_array_instead_of_api_object(self):
         with self.assertRaises(demo.CheckFailed):
             demo.decode(self.headers, b"[]", FRONT)
+
+    def test_json_charset_parameter(self):
+        self.assertEqual(demo.decode(self.headers, b"{}", FRONT), {})
