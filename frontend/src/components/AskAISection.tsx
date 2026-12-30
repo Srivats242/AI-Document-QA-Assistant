@@ -204,7 +204,7 @@ export default function AskAISection() {
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder="What would you like to know about your documents?"
-          className="w-full resize-none rounded-lg border border-slate-300 p-3 text-sm focus:border-blue-500 focus:outline-none"
+          className="w-full resize-none rounded-lg border border-slate-300 p-3 text-sm focus:border-blue-500 focus:outline-blue-600"
         />
 
         <p id="question-help" className="text-xs text-slate-600">
@@ -365,18 +365,18 @@ export default function AskAISection() {
                     sourceRefs.current[source.citation] = element;
                   }}
                   tabIndex={-1}
-                  className={`rounded-lg border p-4 transition-colors duration-300 focus:outline-none ${
+                  className={`rounded-lg border p-4 transition-colors duration-300 focus:outline-blue-600 ${
                     selectedCitation === source.citation
                       ? "border-blue-400 bg-blue-50 ring-2 ring-blue-200"
                       : "border-slate-200 bg-white"
                   }`}
                 >
-                  <p className="text-sm font-medium text-slate-800">
+                  <p className="break-words text-sm font-medium text-slate-800">
                     {source.citation} {source.filename}
                     {" — "}Page {source.page_number}
                   </p>
 
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">
                     {source.text}
                   </p>
                 </div>
