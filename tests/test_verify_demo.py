@@ -136,3 +136,8 @@ class Verification(unittest.TestCase):
     def test_empty_library(self):
         with self.assertRaises(demo.CheckFailed):
             demo.check_inventory({"count": 0, "documents": []})
+
+    def test_unexpected_extra_document(self):
+        self.inventory["documents"].append(dict(self.doc))
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_inventory(self.inventory)
