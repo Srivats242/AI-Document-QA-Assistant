@@ -1,0 +1,36 @@
+"""Offline regression tests for the public release checks."""
+
+from contextlib import redirect_stdout, redirect_stderr
+from email.message import Message
+from io import StringIO
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from scripts import verify_demo as demo
+
+
+FRONT = "https://demo.example.org"
+API = "https://api.example.org"
+REV = "a" * 40
+
+
+class Verification(unittest.TestCase):
+    def setUp(self):
+        self.doc = dict(document_id="abc", filename=demo.SAMPLE, indexed_pages=2, total_chunks=3)
+        self.inventory = dict(count=1, documents=[self.doc])
+        self.stats = dict(total_documents=1, total_indexed_pages=2, total_chunks=3)
+        self.source = dict(document_id="abc", filename=demo.SAMPLE, page_number=1,
+                           text="Borrow up to 8 books for 21 days.", citation="[1]")
+        self.answer = dict(question=demo.QUESTION, answer="8 books for 21 days [1].",
+                           total_sources=1, sources=[self.source])
+        self.search = dict(question=demo.QUESTION, total_matches=1, matches=[self.source])
+        self.headers = Message()
+        self.headers["Content-Type"] = "application/json; charset=utf-8"
+        self.headers["Access-Control-Allow-Origin"] = FRONT
+        self.passed = []
+
+    def test_sample_answer(self):
+        demo.check_answer(self.answer, self.doc)
