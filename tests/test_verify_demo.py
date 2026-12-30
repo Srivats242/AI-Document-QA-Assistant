@@ -81,3 +81,8 @@ class Verification(unittest.TestCase):
     def test_redirect_refusal(self):
         with self.assertRaises(demo.CheckFailed):
             demo.NoRedirect().redirect_request(None, None, 302, "", {}, "https://other.org")
+
+    def test_cors_wildcard(self):
+        self.headers.replace_header("Access-Control-Allow-Origin", "*")
+        with self.assertRaises(demo.CheckFailed):
+            demo.decode(self.headers, b"{}", FRONT)
