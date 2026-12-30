@@ -146,3 +146,8 @@ class Verification(unittest.TestCase):
         self.inventory["count"] = True
         with self.assertRaises(demo.CheckFailed):
             demo.check_inventory(self.inventory)
+
+    def test_unapproved_sample(self):
+        self.doc["filename"] = 'personal.pdf'
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_inventory(self.inventory)
