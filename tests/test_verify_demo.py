@@ -120,3 +120,7 @@ class Verification(unittest.TestCase):
     def test_degraded_health(self):
         with self.assertRaises(demo.CheckFailed):
             demo.check_health({"status": "starting"})
+
+    def test_write_enabled_demo(self):
+        with self.assertRaises(demo.CheckFailed):
+            demo.check_permissions({"read_only_demo": False})
