@@ -219,6 +219,7 @@ export default function AskAISection() {
             <h4 className="font-semibold text-slate-800">
               AI-Generated Answer
             </h4>
+            <p className="mt-2 break-words text-sm font-medium">{result.question}</p>
 
             <div className="mt-3 text-sm text-slate-700">
               <ReactMarkdown
