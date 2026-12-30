@@ -296,3 +296,9 @@ class Verification(unittest.TestCase):
     def test_unsupported_check_mode(self):
         with self.assertRaises(demo.CheckFailed):
             demo.verify(FRONT, API, 5, "all", self.passed)
+
+    def test_receipt_captures_a_snapshot(self):
+        report = demo.receipt(REV, FRONT, API, "basic", self.passed, None)
+        self.passed.append("late")
+        self.assertEqual(report["passed"], [])
+        self.assertTrue(report["ok"])
